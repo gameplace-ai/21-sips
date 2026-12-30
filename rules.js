@@ -170,13 +170,14 @@ const A={
   hit(){isNew=1;draw(S.turn);const t=total(S.turn);S.msg=t>21?'You are over by '+(t-21)+'.':t===21?'You hit 21!':'You are on '+t+'.'},
   stand:endTurn, settle, next:nextRound,
   peek(){S.eye=S.turn;S.msg='You are on '+total(S.turn)+'.'},
-  look(p){p=+p;const own=S.ph==='play'&&S.eye===p;if(!own)S.eye=-1;S.q=[{k:own?'mine':'gate',p}]}, show(){S.q[0].k='mine';S.eye=S.q[0].p}, wgo(){S.eye=S.q[0].p}, close(){S.q.shift()},
+  look(p){S.eye=+p;S.q=[{k:'mine',p:+p}]}, show(){S.q[0].k='mine';S.eye=S.q[0].p}, wgo(){S.eye=S.q[0].p}, close(){S.q.shift()},
   play(k){play(S.q[0].p,k)},
   rock(w){w=+w;const m=S.q[0];up('safe',w,3);S.next[w===m.p?m.o:m.p]=1;S.msg=R(w)+' won the rock off and is safe.';S.log.push(S.msg);S.q.shift()},
   flip(){const m=S.q[0];S.eye=-1;m.res=Math.random()<.5?'Heads':'Tails';m.T.forEach(t=>up(m.res==='Heads'?'safe':'dbl',t,3))},
   wild(n){const m=S.q.shift();S.adj[m.p]+=+n;if(m.p===S.turn)S.msg='You are now on '+total(m.p)+'.'},
   time(){S.q[0].end=Date.now()+30000},
   done(){const m=S.q[0];delete m.end;delete m.up;
+    S.sum[m.p]+=HALF;stat(m.p,'curse',HALF); // each half they finish counts as half a drink
     if(m.again){S.safe[m.p]=Math.max(S.safe[m.p],3);S.dbl[m.p]=0;m.over='Made it. 3 safe rounds.'}
     else if(++m.n===2){up('safe',m.p,6);m.over='Curse beaten. 6 safe rounds.'}},
   fail(){const m=S.q[0];delete m.end;delete m.up;
