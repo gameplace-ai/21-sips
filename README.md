@@ -1,2 +1,17 @@
-# 21-sips
-A drinking card game based on 21 for 2 to 6 players
+# 21 Sips
+
+A drinking card game based on 21, for 2 to 6 players. Runs in any phone browser.
+
+- **One phone:** pass it around the table. Works without internet once it has been opened.
+- **Multi phone:** one person starts a game and shares the code. Everyone sees only their own cards. Needs internet.
+
+18+ only.
+
+## How it is put together
+
+Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves the files as they are.
+
+- `game.js`: rules, screens and multi phone
+- `sw.js`: gets the newest version whenever there is internet, and keeps a copy for when there isn't
+- `peerjs.min.js`: [PeerJS](https://peerjs.com) (MIT licence), which connects the phones to each other
+- `fonts/`: Alfa Slab One and Karla (SIL Open Font License)
