@@ -254,15 +254,38 @@ function currentSheet(){
   if(L&&L.k==='card'&&(!(S.ph==='play'||S.ph==='last')||!S.sp[NET.me].includes(L.c)))L=null;
   return L;
 }
+// sliders: drag the animal most of the way across. Let go early and it slides back
+let drag=null;
+const slideTo=(d,x)=>{d.x=Math.max(0,Math.min(d.max,x));d.el.style.setProperty('--x',d.x+'px');d.el.style.setProperty('--p',d.max?d.x/d.max:0)};
+function slideDone(el){drag=null;run(el.dataset.s,el.dataset.v)}
+document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.slide');if(!el||drag||e.button)return;
+  const k=el.querySelector('.knob');drag={el,id:e.pointerId,from:e.clientX,x:0,max:el.clientWidth-k.offsetWidth-2*k.offsetLeft};
+  el.classList.remove('nudge');el.classList.add('held');try{el.setPointerCapture(e.pointerId)}catch(_){}
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.el.isConnected){drag=null;return}
+  slideTo(drag,e.clientX-drag.from);if(drag.x>=drag.max*.96)slideDone(drag.el);
+});
+const letGo=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;if(!d.el.isConnected)return;
+  if(e.type==='pointerup'&&d.x>=d.max*.75)return slideDone(d.el);
+  const tap=d.x<8;slideTo(d,0);d.el.classList.remove('held');if(tap){void d.el.offsetWidth;d.el.classList.add('nudge')} // a tap just shows which way to slide
+};
+document.addEventListener('pointerup',letGo);document.addEventListener('pointercancel',letGo);
+document.addEventListener('click',e=>{const el=e.target.closest('.slide');if(el&&e.detail===0)slideDone(el)}); // keyboards and screen readers can still press it
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
-  const a=b.dataset.a,v=b.dataset.v;
+  const b=e.target.closest('[data-a]');if(b&&!b.disabled)run(b.dataset.a,b.dataset.v);
+});
+function run(a,v){
   wakeSound();
   if(a==='sound'){muted=!muted;store('sips21mute',muted?1:0);sound('tick');return render()}
   sound('tick');
   if(NET)netTap(a,v);else{A[a](v);if(S.ph==='result')S.r=calc();render()}
   awake();
-});
+}
 document.addEventListener('input',e=>{
   const i=e.target.id;
   if(/^n\d$/.test(i))S.names[+i[1]]=e.target.value;

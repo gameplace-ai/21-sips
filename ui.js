@@ -1,4 +1,6 @@
 /* Everything you see: screens, pop-ups and animations. */
+// a slider instead of a button wherever secret cards are about to show, so a stray thumb can't open them
+const slide=(a,p,v)=>`<div class="slide" data-s="${a}"${v!==undefined?` data-v="${v}"`:''}><i class="fill"></i><span class="lbl">Slide if you're ${N(p)}</span><button class="knob" aria-label="I'm ${N(p)}, show my cards">${critter(lookOf(p),'',0,p)}</button></div>`;
 const btn=(a,t,c,v)=>`<button data-a="${a}"${v!==undefined?` data-v="${v}"`:''} class="${c||''}">${t}</button>`;
 const pl=(n,w)=>n+' '+w+(n===1?'':'s');
 const px=(s,c='')=>`<i class="px s-${s} ${c}"></i>`;
@@ -200,7 +202,7 @@ function actHtml(v){
     if(S.ph==='over')return btn('replay','Play again','go big')+btn('reset','Change players','plain');
     if(S.ph==='result')return btn('next',lastRound()?'See the awards':'Next round','go big');
     if(S.ph==='last')return ''; // the big button in the middle does it
-    if(v<0)return btn('peek',`I'm ${N(S.turn)}`,'go big');
+    if(v<0)return ''; // the full screen hand-over covers this
   }
   if(NET&&m)return NET.role==='host'&&actors(m).every(p=>S.off[p])?btn('skip',`Skip ${N(actors(m)[0])}`,'go big'):wait('Hang on a sec…');
   if(S.ph==='play'){
@@ -222,10 +224,10 @@ function sheet(m){announcing=m.k!=='mine';try{return sheetFor(m)}finally{announc
 function sheetFor(m){
   const K=m.c&&CARDS[m.c],p=m.p,ic=m.c&&px(m.c,'pop');
   switch(m.k){
-  case'gate':return head(face(p,'mid'),`Hand the phone to ${N(p)}`)+`<p>Everyone else, look away.</p>${btn('show',`I'm ${N(p)}`,'go big')}${btn('close','Back','link')}`;
+  case'gate':return head(face(p,'mid'),`Hand the phone to ${N(p)}`)+`<p>Everyone else, look away.</p>${slide('show',p)}${btn('close','Back','link')}`;
   case'mine':return head(face(p,'mid'),canPlay(p)?`${N(p)}, pick a card to play`:`${N(p)}'s cards`)+`<div class="peek"><div class="hand sm">${S.hand[p].map(card).join('')}</div><span class="tot">${total(p)}</span></div>${S.sp[p].map(k=>`<button class="play plain" data-a="play" data-v="${k}">${px(k)}<span><b>${CARDS[k][0]}</b>${CARDS[k][1]}</span></button>`).join('')}${healers(p)&&!healed(p)?`<button class="play plain" data-a="heal">${px('healer')}<span><b>Healer</b>No punishments for you this round. Then it's gone.</span></button>`:''}${btn('close',canPlay(p)?'Not now':'Hide them again','link')}`;
   case'card':return head(ic,K[0])+`<p>${K[1]}</p>${NET&&S.q.length?'<p class="warn">Hang on, someone is still choosing.</p>':''}<button data-a="play" data-v="${m.c}" class="go big"${NET&&S.q.length?' disabled':''}>Play it</button>${btn('close','Keep it for later','link')}`;
-  case'who':{const f=effectList(p),s=S.sp[p].length,live=(S.ph==='play'||S.ph==='last')&&viewer()!==p;return head(face(p,'mid'),N(p))+`<p>${pl(S.hand[p].length,'card')} in hand, ${pl(s,'special card')} left. ${amt(S.sum[p])||pl(S.sum[p],'sip')} so far.</p>${!NET&&live?`<p>Only ${N(p)} should be looking after this.</p>`:''}${f?`<ul class="fx">${f}</ul>`:''}${!NET&&live?btn('look',`I'm ${N(p)}, show my cards`,'go',p):''}${btn('close','Close','link')}`}
+  case'who':{const f=effectList(p),s=S.sp[p].length,live=(S.ph==='play'||S.ph==='last')&&viewer()!==p;return head(face(p,'mid'),N(p))+`<p>${pl(S.hand[p].length,'card')} in hand, ${pl(s,'special card')} left. ${amt(S.sum[p])||pl(S.sum[p],'sip')} so far.</p>${!NET&&live?`<p>Only ${N(p)} should be looking after this.</p>`:''}${f?`<ul class="fx">${f}</ul>`:''}${!NET&&live?slide('look',p,p):''}${btn('close','Close','link')}`}
   case'animal':{const cur=lookOf(p);return head(face(p,'mid'),`${N(p)}, pick your animal`)+`<p>If someone already has it, you get it in a different colour.</p><div class="who three">${ANIMALS.map((_,a)=>`<button class="${a===cur[0]?'go':'plain'}" data-a="animal" data-v="${a}">${critter(a===cur[0]?cur:[a,coatFor(p,a)],'',0,a)}<b>${ANIMAL_NAMES[a]}</b></button>`).join('')}</div>${btn('close','Back','link')}`}
   case'stand':return head(`<b class="onn">${total(p)}</b>`,`Stand on ${total(p)}?`)+`<p class="mid">You won't be able to take any more cards this round.</p>${btn('stand','Yes, stand','stop big')}${btn('close','Keep playing','link')}`;
   case'played':return head(ic,K[0])+`<p><b>${N(p)}</b> played it.</p><p>${m.c==='auto'?`${list(m.T.map(N))} ${m.T.length>1?'have':'has'} 21.`:`No punishments for ${list(m.T.map(N))} for 3 rounds.`}</p>${m.T.length>1?'<p class="warn">Mates Rates: it counts for both of them.</p>':''}${btn('close','Got it','go big')}`;
@@ -236,7 +238,7 @@ function sheetFor(m){
   case'rock':return head(px('rock','pop'),'Rock off!')+`<p>Rock, paper, scissors, face to face. The winner gets 3 safe rounds. The loser's next punishment is doubled.</p><p><b>Who won?</b></p><div class="who">${[p,m.o].map(i=>`<button class="plain" data-a="rock" data-v="${i}">${face(i,'',{angry:1})}<b>${N(i)}</b></button>`).join('')}</div>`;
   case'coin':{const T=list(m.T.map(N));return m.res?head(px('coin','spin'),`${m.res}!`)+`<p><b>${T}</b>: ${m.res==='Heads'?'safe':'doubled'} for 3 rounds.</p>${btn('close','Carry on','go big')}`:head(px('coin','pop'),`${N((p+1)%S.names.length)}, flip the coin`)+`<ul class="fx"><li>${px('safe')}<span>Heads: ${T} safe for 3 rounds</span></li><li class="bad"><b class="x2">x2</b><span>Tails: ${T} doubled for 3 rounds</span></li></ul>${btn('flip','Flip it!','go big')}`}
   case'wild':{
-    if(!NET&&S.ph!=='result'&&S.eye!==p)return head(px('wild','pop'),`${N(p)}, your turn to pick`)+`<p>The wild card counts for you too. Take the phone first, because it shows your total.</p>${btn('wgo',`I'm ${N(p)}`,'go big')}`;
+    if(!NET&&S.ph!=='result'&&S.eye!==p)return head(px('wild','pop'),`${N(p)}, your turn to pick`)+`<p>The wild card counts for you too. Take the phone first, because it shows your total.</p>${slide('wgo',p)}`;
     const now=total(p),b=n=>{S.adj[p]+=n;const t=total(p);S.adj[p]-=n;return `<button data-a="wild" data-v="${n}" class="${t===21?'go':'plain'}">${n>0?'+':'-'}${Math.abs(n)}<small>= ${t}</small></button>`};
     return head(px('wild','pop'),'Pick your number')+`<p>You are on <b>${now}</b>. Each button shows what you'd end up on.</p><div class="nums">${[1,2,3,4,5].map(b).join('')}${[-1,-2,-3,-4,-5].map(b).join('')}</div>`}
   case'curse':{
@@ -261,7 +263,7 @@ function handover(){
   const p=S.turn,last=(S.log||[]).slice(-1)[0];
   return `<div class="handover" role="dialog" aria-modal="true" tabindex="-1"><p class="hr">Round ${S.round}${lastRound()?', the final round':''}</p>
     <div class="hm"><p>Pass the phone to</p><div class="spot">${face(p,'giant')}</div><h2>${N(p)}</h2><p class="hs">Everyone else, look away.</p>${last?`<p class="hl">${esc(last)}</p>`:''}</div>
-    ${btn('peek',`I'm ${N(p)}`,'go big')}</div>`;
+    ${slide('peek',p)}</div>`;
 }
 
 /* ---- drawing ---- */
