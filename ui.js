@@ -41,7 +41,17 @@ const JN={52:'red joker',53:'black joker',55:'blue joker',54:'healer'},JI={52:'j
 // smooth suit shapes, on a 24 by 24 grid
 const PIP=['M12 1.5C9.5 6 3 9.300 3 14.200a4.700 4.700 0 0 0 7.900 3.400c-.2 2-.9 3.500-2.400 4.900h7c-1.500-1.400-2.200-2.900-2.400-4.900A4.700 4.700 0 0 0 21 14.200C21 9.300 14.500 6 12 1.500z','M12 21.800C6.500 17.200 2 13.400 2 8.600A5.300 5.300 0 0 1 12 5.900 5.300 5.300 0 0 1 22 8.600c0 4.800-4.500 8.600-10 13.200z','M12 1.500 20.500 12 12 22.500 3.500 12z','M12 1.800a4.800 4.800 0 0 0-4.300 6.900A4.800 4.800 0 1 0 10.900 16.200c-.1 2.400-.8 4.500-2.400 6.300h7c-1.600-1.800-2.300-3.900-2.400-6.300a4.800 4.800 0 1 0 3.200-7.500A4.800 4.800 0 0 0 12 1.800z'];
 const pip=s=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PIP[s]}" fill="currentColor"/></svg>`;
-const card=(c,i=0)=>{if(c>51)return `<span class="card odd" style="--i:${i}" role="img" aria-label="${JN[c]}">${px(JI[c])}</span>`;const s=Math.floor(c/13);return `<span class="card ${s===1||s===2?'red':''}" style="--i:${i}"><b>${RANK[c%13]}</b>${pip(s)}</span>`};
+const card=(c,i=0,worth='')=>{if(c>51)return `<span class="card odd" style="--i:${i}" role="img" aria-label="${JN[c]}">${px(JI[c])}</span>`;const s=Math.floor(c/13);return `<span class="card ${s===1||s===2?'red':''}" style="--i:${i}"><b>${RANK[c%13]}</b>${worth?`<em>${worth}</em>`:''}${pip(s)}</span>`};
+// a hand, with what the letter cards are worth: aces show the 1 or 11 they are counting as right now
+const cardsOf=p=>{
+  let t=S.adj[p]+S.hand[p].reduce((n,c)=>n+(c<52?val(c):0),0);
+  return S.hand[p].map((c,i)=>{
+    if(c>51||(c%13&&c%13<10))return card(c,i);
+    if(c%13)return card(c,i,10);
+    const high=t+10<=21;if(high)t+=10;
+    return card(c,i,high?11:1);
+  }).join('');
+};
 const BACK='<span class="card back"></span>';
 const amt=n=>{const d=Math.floor(n/FULL),l=n%FULL;return d?pl(d,'full drink')+(l?' + '+pl(l,'sip'):''):''};
 const pint=n=>`<svg class="pint" viewBox="0 0 48 56" role="img" aria-label="${amt(n)||pl(n,'sip')}"><defs><linearGradient id="beer" x1="0" x2="1"><stop offset="0" stop-color="#ffc62e"/><stop offset=".55" stop-color="#ffab12"/><stop offset="1" stop-color="#d97a06"/></linearGradient><clipPath id="glass"><path d="M6 5h36l-4 44a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z"/></clipPath></defs><path d="M4 3h40l-4.300 47a4 4 0 0 1-4 3.700H12.300a4 4 0 0 1-4-3.700z" fill="#8fb4bf55"/><g clip-path="url(#glass)"><g class="fill" style="--y:${Math.min(1,n/FULL)*46}px"><path d="M-48 11q12-4 24 0t24 0 24 0 24 0v60h-96z" fill="url(#beer)"/><path class="foam" d="M-48 9q12-4 24 0t24 0 24 0 24 0v5q-12 4-24 0t-24 0-24 0-24 0z" fill="#fffaf0"/></g></g><path d="M12 9l2.500 36" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/><path d="M4 3h40l-4.300 47a4 4 0 0 1-4 3.700H12.300a4 4 0 0 1-4-3.700z" fill="none" stroke="#5d7f8a" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
@@ -152,7 +162,7 @@ function meHtml(v,enter){
   const t=total(v),h=S.hand[v],fx=effectList(v),k=S.sp[v],heal=healers(v)&&!healed(v),fun=isNew&&t===21?`<div class="confetti">${Array.from({length:18},(_,i)=>`<i style="--x:${(i*37)%100}%;--w:${(i%5)*.08}s"></i>`).join('')}</div>`:'';
   return `<div class="mine ${isNew&&t>21?'shake':''}">${fun}
     <div class="ask">${dial(t)}${line}${face(v,v===S.turn&&S.ph==='play'?'talk':'')}</div>
-    <div class="hand${enter?' enter':''}${isNew?' new':''}" style="--n:${h.length};--g:${Math.max(1,h.length-1)}">${h.map(card).join('')}</div>
+    <div class="hand${enter?' enter':''}${isNew?' new':''}" style="--n:${h.length};--g:${Math.max(1,h.length-1)}">${cardsOf(v)}</div>
     ${canPlay(v)?`<div class="sps n${k.length+(heal?1:0)}">${k.map(k=>`<button class="spc k-${k}" data-a="card" data-v="${k}">${px(k)}<b>${CARDS[k][0]}</b></button>`).join('')}${heal?`<button class="spc heal" data-a="cure">${px('healer')}<b>Healer${healers(v)>1?' x'+healers(v):''}</b></button>`:''}</div>`:''}
     ${fx?`<ul class="fx">${fx}</ul>`:''}</div>`;
 }

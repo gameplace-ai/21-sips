@@ -291,3 +291,6 @@ header{gap:7px}.pile+.rd{padding-left:4px}
 @media(max-height:775px){.mine{gap:9px;padding-top:11px}.mine .hand{--cw:98px}.mine .spc,.mine .n3 .spc{min-height:98px;padding:8px 4px 9px;gap:5px}.mine .spc .px,.mine .n3 .spc .px{width:46px;height:46px}.ask{min-height:92px}}
 @media(max-height:700px){.mine .hand{--cw:92px}.mine .card b{font-size:36px}.mine .card svg{width:48px;height:48px}.mine .spc,.mine .n3 .spc{min-height:92px}.mine .spc .px,.mine .n3 .spc .px{width:40px;height:40px}.dial{width:84px;height:84px}.dial .tot{font-size:41px}.ask{min-height:84px}}
 @media(max-width:350px){.mine .hand{--cw:86px}.line h2{font-size:25px}.seat .face{width:42px;height:42px}}
+/* what a letter card is worth, tucked under the letter so it shows when cards overlap */
+.card em{position:absolute;left:9px;top:49px;min-width:24px;padding:2px 5px 1px;border-radius:7px;background:#14262e14;font:400 17px/1.1 var(--big);text-align:center;color:inherit}
+@media(max-height:700px){.card em{top:42px;font-size:15px}}
