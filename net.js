@@ -6,6 +6,7 @@ const store=(k,v)=>{try{v===undefined?localStorage.removeItem(k):localStorage.se
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const rand=(n,a)=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>a[x%a.length]).join('');
 const cleanCode=c=>String(c||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);
+const liked=()=>{const a=load('sips21animal');return ANIMALS[a]?+a:-1};
 const form={name:(load('sips21name')||''),code:''};
 let L=null, seen=0, err='', busy=0, lastLen=0;
 
@@ -32,6 +33,7 @@ const RULES={
   fail:p=>curse(p,m=>!m.fail)&&(A.fail(),1),
   again:p=>curse(p,m=>m.fail)&&(A.again(),1),
   close:p=>curse(p,m=>m.fail||(!m.n&&!m.end&&!m.again))&&(S.q.shift(),1),
+  animal:(p,a)=>S.ph==='lobby'&&ANIMALS[+a]&&(setAnimal(p,+a),1),
   // host only
   skip(p){
     if(p)return;
@@ -40,12 +42,12 @@ const RULES={
     S.rdy=S.rdy.map(()=>1);return 1;
   },
   deal(p){if(p||S.ph!=='lobby'||S.names.length<2)return;const o=S.off,n=S.nid;start();S.off=o;S.nid=n;S.notes=[];return 1},
-  reset(p){if(p)return;const o=S.off;S=lobby(S.names,S.nid);S.off=o;return 1},
+  reset(p){if(p)return;const o=S.off;S=lobby(S.names,S.nid,P().map(lookOf));S.off=o;return 1},
   kick(p,x){x=+x;if(p||S.ph!=='lobby'||!(x>0)||!own(S.names,x))return;const c=NET.conns.get(NET.tokens[x]);if(c)c.send({t:'end',why:'You were removed from the game.'});dropSeat(x);return 1}
 };
 const curse=(p,f)=>{const m=S.q[0];return m&&m.k==='curse'&&!m.over&&m.p===p&&f(m)};
-const lobby=(names,nid)=>({v:3,ph:'lobby',names,q:[],off:names.map(()=>0),rdy:names.map(()=>0),notes:[],nid:nid||0});
-function dropSeat(x){S.names.splice(x,1);S.off.splice(x,1);S.rdy.splice(x,1);const [t]=NET.tokens.splice(x,1);NET.conns.delete(t)}
+const lobby=(names,nid,look)=>({v:3,ph:'lobby',names,look:look||[[0,0]],q:[],off:names.map(()=>0),rdy:names.map(()=>0),notes:[],nid:nid||0});
+function dropSeat(x){S.look=P().map(lookOf);S.look.splice(x,1);S.names.splice(x,1);S.off.splice(x,1);S.rdy.splice(x,1);const [t]=NET.tokens.splice(x,1);NET.conns.delete(t)}
 function settleUp(){ // move the game on once nothing is waiting
   while(S.q.length&&INFO(S.q[0])){S.notes.push({id:++S.nid,m:S.q.shift()});S.notes=S.notes.slice(-8)}
   if(!S.q.length&&(S.ph==='last'||S.ph==='result')&&!waitingOn().length&&online().length){
@@ -84,7 +86,7 @@ function hostHear(c,d){
       if(S.names.length>=6)return c.send({t:'end',why:'That game is full. It takes 6 players.'});
       const base=String(d.name||'').replace(/[<>"]/g,'').trim().slice(0,14)||'Player '+(S.names.length+1);let n=base,i=2;
       while(S.names.includes(n))n=base.slice(0,12)+' '+i++;
-      x=S.names.push(n)-1;S.off.push(0);S.rdy.push(0);NET.tokens.push(d.token);
+      const a=ANIMALS[+d.animal]?+d.animal:spareAnimal();S.look=P().map(lookOf);x=S.names.push(n)-1;S.look.push([a,coatFor(x,a)]);S.off.push(0);S.rdy.push(0);NET.tokens.push(d.token);
     }
     const prev=NET.conns.get(d.token);if(prev&&prev!==c)prev.close();
     c.token=d.token;c.beat=Date.now();NET.conns.set(d.token,c);S.off[x]=0;share();return;
@@ -144,7 +146,7 @@ async function guestOpen(){
     if(NET!==n||n.peer!==pr)return;
     step(n,1);
     const c=n.conn=pr.connect(PRE+n.code,{reliable:true});
-    c.on('open',()=>c.send({t:'join',name:n.name,token:n.token}));
+    c.on('open',()=>c.send({t:'join',name:n.name,token:n.token,animal:liked()}));
     c.on('data',d=>NET===n&&n.peer===pr&&guestHear(d));
     c.on('close',again);
   });
@@ -190,6 +192,7 @@ document.addEventListener('visibilitychange',()=>{
 
 const inviteLink=()=>location.href.split('#')[0]+'#'+NET.code;
 const LOCAL={ // taps that never leave this phone
+  face(){if(S.ph==='lobby')L={k:'animal',p:NET.me}},
   card(c){L={k:'card',p:NET.me,c}}, who(p){L={k:'who',p:+p}}, menu(){L={k:'menu'}}, tally(){L={k:'tally'}},
   invite(){
     const url=inviteLink(),n=NET;
@@ -209,7 +212,8 @@ function netTap(a,v){
     if(note){seen=note.id;return render()}
     if(L){L=null;return render()}
   }
-  if(a==='reset'||a==='play')L=null;
+  if(a==='reset'||a==='play'||a==='animal')L=null;
+  if(a==='animal')store('sips21animal',+v);
   if(NET.role==='host')return referee(0,a,v),render();
   if(busy&&Date.now()-busy<1500)return;
   if(NET.conn&&NET.conn.open){busy=Date.now();NET.conn.send({t:'do',a,v})}
@@ -221,7 +225,7 @@ Object.assign(A,{
     err='';store('sips21name',form.name);
     const token=rand(20,ABC);
     NET={role:'host',code:rand(5,ABC),me:0,token,name:form.name.trim(),tokens:[token],conns:new Map(),up:0};
-    S=lobby([form.name.trim().slice(0,14)]);seen=0;hostOpen();
+    S=lobby([form.name.trim().slice(0,14)]);if(liked()>=0)setAnimal(0,liked());seen=0;hostOpen();
   },
   join(){
     form.code=cleanCode(form.code);
@@ -234,7 +238,8 @@ Object.assign(A,{
 const nextNote=()=>NET&&S.notes&&S.notes.find(n=>n.id>seen);
 function currentSheet(){
   if(!NET)return S.q[0];
-  if(S.ph==='setup'||S.ph==='lobby')return L=null;
+  if(S.ph==='setup'||S.ph==='lobby')return L=L&&L.k==='animal'&&S.ph==='lobby'?L:null;
+  if(L&&L.k==='animal')L=null;
   const n=nextNote();if(n)return n.m;
   if(S.q[0]&&actors(S.q[0]).includes(NET.me))return S.q[0];
   if(L&&L.k==='card'&&(!(S.ph==='play'||S.ph==='last')||!S.sp[NET.me].includes(L.c)))L=null;

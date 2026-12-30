@@ -1,6 +1,10 @@
 /* Pixel art, drawn as text. One letter is one pixel. Rows 8 wide are mirrored to make 16. */
 const INK='#1b1420';
 const ANIMALS=['koala','croc','cockatoo','roo','platypus','echidna'];
+const ANIMAL_NAMES=['Koala','Croc','Cockatoo','Roo','Platypus','Echidna'];
+// when two players want the same animal, the next one gets the next coat
+const COATS=['','#4f8fe0','#f06fa8','#9a62d8','#f0b429','#35bfa8'];
+const FUR={koala:'glq',croc:'gdq',cockatoo:'wq',roo:'oq',platypus:'bq',echidna:'s'};
 const ART={
 koala:[{g:'#8d9aa8',l:'#c9d2da',p:'#f2a7b5',n:'#2b2530',q:'#8d9aa8'},`
 ........
@@ -36,7 +40,7 @@ kwkwkwkw
 .kdddddd
 ..kkkkkk
 ........`],
-cockatoo:[{w:'#fff',y:'#ffc93c',b:'#5b6270',q:'#e9edf2'},`
+cockatoo:[{w:'#ffffff',y:'#ffc93c',b:'#5b6270',q:'#e9edf2'},`
 .....kk.
 ....kyyk
 ...kyyyk
@@ -346,6 +350,9 @@ k.w.....
 .kkkkkkk
 .kkkkkkk
 ........`]};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),light=c=>c[0]*.3+c[1]*.59+c[2]*.11;
+// same shading, new colour
+const dye=(from,to,main)=>{const k=light(rgb(from))/light(rgb(main));return '#'+rgb(to).map(v=>Math.max(0,Math.min(255,Math.round(k>1?v+(255-v)*(k-1)*1.4:v*k))).toString(16).padStart(2,'0')).join('')};
 const pixels=(rows,pal)=>{
   const h=rows.length,w=rows[0].length,c=document.createElement('canvas');c.width=w;c.height=h;
   const g=c.getContext('2d');
@@ -359,9 +366,13 @@ const pixels=(rows,pal)=>{
     const add=(n,p)=>css+=`.s-${n}{background-image:url(${pixels(rows,p)})}`;
     add(id,pal);
     if(ANIMALS.includes(id)){
-      const skin=pal.q;
-      add(id+'-blink',{...pal,e:skin});       // eyes shut
-      add(id+'-tipsy',{...pal,q:'#ff6f86'});  // rosy cheeks
+      COATS.forEach((coat,n)=>{
+        const own={...pal},at=id+(n?'-'+n:'');
+        if(coat)for(const k of FUR[id])own[k]=dye(pal[k],coat,pal[FUR[id][0]]);
+        if(n)add(at,own);
+        add(at+'-blink',{...own,e:own.q});       // eyes shut
+        add(at+'-tipsy',{...own,q:'#ff6f86'});   // rosy cheeks
+      });
     }
   }
   // the pub behind the start screen

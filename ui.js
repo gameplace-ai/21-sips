@@ -4,7 +4,9 @@ const pl=(n,w)=>n+' '+w+(n===1?'':'s');
 const px=(s,c='')=>`<i class="px s-${s} ${c}"></i>`;
 const mood=p=>{const d=S.sum?Math.floor(S.sum[p]/FULL):0;return d>1?'woozy':d?'merry':''};
 // the animal at this seat; cheeks go pink after a full drink, and it sways after two
-const face=(p,c='')=>{const a=ANIMALS[p%6];return `<span class="face ${c} ${mood(p)}" style="--d:${p*-.7}s">${px(a+(mood(p)?'-tipsy':''))}${px(a+'-blink','lid')}</span>`};
+const critter=([a,n],c='',m='',d=0)=>{const id=ANIMALS[a]+(n?'-'+n:'');return `<span class="face ${c} ${m}" style="--d:${d*-.7}s">${px(id+(m?'-tipsy':''))}${px(id+'-blink','lid')}</span>`};
+const face=(p,c)=>critter(lookOf(p),c,mood(p),p);
+const pickFace=p=>`<button class="fb" data-a="face" data-v="${p}" aria-label="Change ${N(p)}'s animal">${face(p)}</button>`;
 const SUIT=['spade','heart','diamond','club'],RANK=['A',2,3,4,5,6,7,8,9,10,'J','Q','K'];
 const card=(c,i=0)=>{const s=Math.floor(c/13);return `<span class="card ${s===1||s===2?'red':''}" style="--i:${i}"><b>${RANK[c%13]}</b>${px(SUIT[s])}</span>`};
 const BACK='<span class="card back"></span>';
@@ -33,10 +35,10 @@ const badge=e=>`<span class="badge ${e.bad?'bad':''}">${e.i==='x2'?'<b class="db
 const effectList=p=>effects(p).map(e=>`<li class="${e.bad?'bad':''}">${e.i==='x2'?'<b class="x2">x2</b>':px(e.i)}<span>${e.t}</span></li>`).join('');
 
 /* ---- start screens ---- */
-const pub=n=>`<div class="pub px s-pub"><div class="bar">${[0,1,2,3,4,5].slice(0,n).map(i=>`<span class="regular">${face(i)}${px('cheers')}</span>`).join('')}</div></div>`;
+const pub=n=>`<div class="pub px s-pub"><div class="bar">${[0,1,2,3,4,5].slice(0,n).map(i=>`<span class="regular">${critter([i,0],'','',i)}${px('cheers')}</span>`).join('')}</div></div>`;
 function startScreen(){
-  if(screen==='setup')return `<div class="set"><h1>One phone</h1><p>Put in everyone's names. You'll pass the phone around.</p>
-    ${P().map(i=>`<div class="nm">${face(i)}<input id="n${i}" aria-label="Player ${i+1} name" maxlength="14" autocomplete="off" value="${N(i)}">${two()?'':`<button data-a="rm" data-v="${i}" class="x" aria-label="Remove ${N(i)}">✕</button>`}</div>`).join('')}
+  if(screen==='setup')return `<div class="set"><h1>One phone</h1><p>Put in everyone's names. Tap an animal to change it.</p>
+    ${P().map(i=>`<div class="nm">${pickFace(i)}<input id="n${i}" aria-label="Player ${i+1} name" maxlength="14" autocomplete="off" value="${N(i)}">${two()?'':`<button data-a="rm" data-v="${i}" class="x" aria-label="Remove ${N(i)}">✕</button>`}</div>`).join('')}
     ${S.names.length<6?btn('add','+ Add a player','plain'):''}${btn('start','Deal the cards','go big')}${btn('home','Back','link')}</div>`;
   if(screen==='multi')return `<div class="set"><h1>Multi phone</h1>${err?`<p class="err" role="alert">${esc(err)}</p>`:''}
     <label>Your name<input id="mname" maxlength="14" autocomplete="off" value="${esc(form.name)}"></label>
@@ -50,7 +52,7 @@ function lobbyScreen(){
   const host=NET.role==='host',ready=S.ph==='lobby';
   return `<div class="set"><p class="mid">Game code</p><div class="code">${esc(NET.code)}</div>${btn('invite',NET.copied?'Link copied':'Send the invite link',S.names.length<2&&host?'go':'plain')}
   ${NET.up?'':`<p class="err wait2" role="status">${linkStatus()}</p>`}
-  ${ready?P().map(p=>`<div class="nm">${face(p)}<b class="nmb">${N(p)}${p===NET.me?' (you)':''}${S.off[p]?'<br><small>Lost connection</small>':''}</b>${host&&p?`<button data-a="kick" data-v="${p}" class="x" aria-label="Remove ${N(p)}">✕</button>`:''}</div>`).join(''):''}
+  ${ready?P().map(p=>`<div class="nm">${p===NET.me?pickFace(p):face(p,'inlist')}<b class="nmb">${N(p)}${p===NET.me?' (you)':''}${p===NET.me?'<br><small>Tap your animal to change it</small>':''}${S.off[p]?'<br><small>Lost connection</small>':''}</b>${host&&p?`<button data-a="kick" data-v="${p}" class="x" aria-label="Remove ${N(p)}">✕</button>`:''}</div>`).join(''):''}
   ${host?`<button data-a="deal" class="go big"${S.names.length<2?' disabled':''}>${S.names.length<2?'Waiting for a mate to join':'Deal the cards'}</button><p class="small">Up to 6 players. Keep this page open, because the game runs on your phone.</p>`:`${ready?`<p class="mid"><b>You are in! Waiting for ${N(0)} to deal.</b></p>`:''}`}${btn('leave',host?'Close this game':'Leave','link')}</div>`;
 }
 
@@ -133,6 +135,7 @@ function sheet(m){
   case'mine':return head(face(p,'mid'),`${N(p)}, pick a card to play`)+`<div class="peek"><div class="hand sm">${S.hand[p].map(card).join('')}</div><span class="tot">${total(p)}</span></div>${S.death?`<p class="warn">Death Run is on. Any card you play is a shot for ${S.death.to===p?'you':N(S.death.to)}.</p>`:''}${S.sp[p].map(k=>`<button class="play plain" data-a="play" data-v="${k}">${px(k)}<span><b>${CARDS[k][0]}</b>${CARDS[k][1]}</span></button>`).join('')}${btn('close','Not now','link')}`;
   case'card':return head(ic,K[0])+`<p>${K[1]}</p>${S.death?`<p class="warn">Death Run is on, so this becomes a shot for ${S.death.to===p?'you':N(S.death.to)} instead.</p>`:''}${NET&&S.q.length?'<p class="warn">Hang on, someone is still choosing.</p>':''}<button data-a="play" data-v="${m.c}" class="go big"${NET&&S.q.length?' disabled':''}>Play it</button>${btn('close','Keep it for later','link')}`;
   case'who':{const f=effectList(p),s=S.sp[p].length,live=S.ph==='play'||S.ph==='last';return head(face(p,'mid'),N(p))+`<p>${pl(S.hand[p].length,'card')} in hand, ${pl(s,'special card')} left. ${amt(S.sum[p])||pl(S.sum[p],'sip')} so far.</p>${f?`<ul class="fx">${f}</ul>`:''}${!NET&&live&&s?btn('look',`Play one of ${N(p)}'s special cards`,'go',p):''}${btn('close','Close','link')}`}
+  case'animal':{const cur=lookOf(p);return head(face(p,'mid'),`${N(p)}, pick your animal`)+`<p>If someone already has it, you get it in a different colour.</p><div class="who three">${ANIMALS.map((_,a)=>`<button class="${a===cur[0]?'go':'plain'}" data-a="animal" data-v="${a}">${critter(a===cur[0]?cur:[a,coatFor(p,a)],'','',a)}<b>${ANIMAL_NAMES[a]}</b></button>`).join('')}</div>${btn('close','Back','link')}`}
   case'played':return head(ic,K[0])+`<p><b>${N(p)}</b> played it.</p><p>${m.c==='auto'?`${list(m.T.map(N))} ${m.T.length>1?'have':'has'} 21.`:`No punishments for ${list(m.T.map(N))} for 3 rounds.`}</p>${m.T.length>1?'<p class="warn">Mates Rates: it counts for both of them.</p>':''}${btn('close','Got it','go big')}`;
   case'pick':{const q={boi:'who are you saving?',rock:'who are you taking on?',cheers:'who is drinking with you?',mates:'who is your mate?',death:'who is on the Death Run?'}[m.c];return head(ic,`${N(p)}, ${q}`)+`<p>${K[1]}</p><div class="who">${P().filter(o=>o!==p).map(o=>`<button class="plain" data-a="pick" data-v="${o}">${face(o)}<b>${N(o)}</b></button>`).join('')}</div>`}
   case'aimed':{const o=m.o;return head(ic,K[0])+`<div class="duo">${face(p,'mid')}${px(m.c)}${face(o,'mid')}</div><p>${{death:`<b>${N(o)}</b> is on a Death Run. For 3 rounds, any special card anyone plays is a shot for them.`,boi:`<b>${N(p)}</b> saved <b>${N(o)}</b>. No punishment for ${N(o)} this round.`,cheers:`For 5 rounds, whenever <b>${N(p)}</b> cops a punishment, <b>${N(o)}</b> cops it too.`,mates:`<b>${N(p)}</b> and <b>${N(o)}</b> are mates for 5 rounds. Any special card or 21 one of them gets counts for both.`}[m.c]}</p>${btn('close','Got it','go big')}`}

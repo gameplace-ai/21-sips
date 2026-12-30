@@ -183,3 +183,6 @@ header{padding:4px 14px}
 .n4,.n5,.n6{margin-bottom:-2px}
 .mine{gap:9px;padding-top:10px}
 .wait2{background:var(--sun);color:var(--k);text-align:center}
+.fb{padding:5px 5px 9px;min-height:0;display:block;line-height:0;flex:none;background:var(--wall2);--s:#0a2c33}.inlist{margin:0 9px}
+.who.three{grid-template-columns:repeat(3,minmax(0,1fr))}.three button{padding:10px 2px 12px}
+.who button.go{background:var(--sun)}

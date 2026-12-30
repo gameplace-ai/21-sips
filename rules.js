@@ -16,7 +16,7 @@ const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i
 const deck=()=>shuf([...Array(104).keys()].map(i=>i%52));
 const FULL=30; // sips in a full drink
 const EXTRA=3; // sips each 21 adds for everyone else
-const fresh=n=>({v:2,ph:'setup',names:n||['Player 1','Player 2'],q:[]});
+const fresh=(n,look)=>({v:2,ph:'setup',names:n||['Player 1','Player 2'],look:look||[[0,0],[1,0]],q:[]});
 let S=fresh(), tick, isNew=0, screen='home';
 let NET=null; // multi phone: {role,code,me,token,name,...}, null when sharing one phone
 const P=()=>S.names.map((_,i)=>i), Z=()=>S.names.map(()=>0), two=()=>S.names.length===2;
@@ -31,6 +31,11 @@ function total(p){
   while(a-->0&&t+10<=21)t+=10;
   return t;
 }
+// each player's animal, as [which animal, which coat]
+const lookOf=p=>{const [a,c]=S.look&&S.look[p]||[p%6,0];return[ANIMALS[a]?+a:0,COATS[c]!==undefined?+c:0]};
+const coatFor=(p,a)=>{const used=P().filter(o=>o!==p&&lookOf(o)[0]===a).map(o=>lookOf(o)[1]);let c=0;while(used.includes(c))c++;return c};
+function setAnimal(p,a){if(!ANIMALS[a])return;const l=P().map(lookOf);if(l[p][0]!==a)l[p]=[a,coatFor(p,a)];S.look=l}
+const spareAnimal=()=>{const t=P().map(o=>lookOf(o)[0]),i=ANIMALS.findIndex((_,x)=>!t.includes(x));return i<0?0:i};
 const draw=p=>{if(!S.deck.length)S.deck=deck();S.hand[p].push(S.deck.pop())};
 function dealSpecials(){
   // one set of 10 covers up to 5 players; 6 players use two sets, never two the same in one hand
@@ -124,7 +129,7 @@ function hitWith(c,p,o){
 const A={
   one(){screen='setup'}, multi(){screen='multi'}, home(){screen='home'},
   start(){S.names=P().map(i=>$('#n'+i).value.trim().slice(0,14)||'Player '+(i+1));start()},
-  add(){if(S.names.length<6)S.names.push('Player '+(S.names.length+1))}, rm(i){S.names.splice(i,1);S.names=S.names.map((x,j)=>/^Player \d$/.test(x)?'Player '+(j+1):x)},
+  add(){if(S.names.length>=6)return;const a=spareAnimal(),l=P().map(lookOf);S.names.push('Player '+(S.names.length+1));S.look=[...l,[a,0]]}, rm(i){S.look=P().map(lookOf);S.look.splice(i,1);S.names.splice(i,1);S.names=S.names.map((x,j)=>/^Player \d$/.test(x)?'Player '+(j+1):x)},
   pick(o){const m=S.q[0];S.q[0]=hitWith(m.c,m.p,+o)},
   hit(){isNew=1;draw(S.turn);const t=total(S.turn);S.msg=t>21?'You are over by '+(t-21)+'.':t===21?'You hit 21!':'You are on '+t+'.'},
   stand:endTurn, settle, next:nextRound,
@@ -143,6 +148,7 @@ const A={
     else{up('dbl',m.p,3);m.fail=1}},
   again(){Object.assign(S.q[0],{again:1,fail:0})},
   card(c){S.q=[{k:'card',p:S.turn,c}]}, who(p){S.q=[{k:'who',p:+p}]},
+  face(p){S.q=[{k:'animal',p:+p}]}, animal(a){const p=S.q.shift().p;setAnimal(p,+a)},
   menu(){S.q=[{k:'menu'}]}, tally(){S.q=[{k:'tally'}]},
-  reset(){S=fresh(S.names);screen='setup'}
+  reset(){S=fresh(S.names,P().map(lookOf));screen='setup'}
 };
