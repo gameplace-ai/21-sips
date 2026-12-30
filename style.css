@@ -171,7 +171,7 @@ b{letter-spacing:.01em;text-shadow:.6px 0 0 currentColor}.card b,.tot,.round,.mo
 .mb,.ms{flex:none;width:12px;height:17px;margin:0 2px 0 0}.ms{margin-left:6px}.cnt{gap:2px}
 .dbl{background:#b81a2e;color:#fff;padding:0 4px;margin-right:3px;text-shadow:none}
 .face.large{width:104px;height:104px}
-.sum .face{width:40px;height:40px}.sum .meter{flex:1}.sum{flex-wrap:nowrap}.sum .badge{flex:none}
+.sum .face{width:40px;height:40px}.sum .meter{flex:1 1 110px}.sum{flex-wrap:wrap}.sum .badge{flex:none}
 .say{margin:12px 18px 8px;padding:8px 12px}
 .log{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:9px}
 .ph-result #act{border-top:4px solid var(--k)}
@@ -186,3 +186,4 @@ header{padding:4px 14px}
 .fb{padding:5px 5px 9px;min-height:0;display:block;line-height:0;flex:none;background:var(--wall2);--s:#0a2c33}.inlist{margin:0 9px}
 .who.three{grid-template-columns:repeat(3,minmax(0,1fr))}.three button{padding:10px 2px 12px}
 .who button.go{background:var(--sun)}
+.card.odd{justify-content:center;background:#fff1b8}.card.odd .px{width:48px;height:48px;align-self:center}.hand.sm .card.odd .px{width:28px;height:28px}

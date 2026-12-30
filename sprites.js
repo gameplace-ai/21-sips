@@ -5,6 +5,23 @@ const ANIMAL_NAMES=['Koala','Croc','Cockatoo','Roo','Platypus','Echidna'];
 // when two players want the same animal, the next one gets the next coat
 const COATS=['','#4f8fe0','#f06fa8','#9a62d8','#f0b429','#35bfa8'];
 const FUR={koala:'glq',croc:'gdq',cockatoo:'wq',roo:'oq',platypus:'bq',echidna:'s'};
+const JOKER=`
+.yk.....
+ykrk...k
+.krrk.kr
+.krrrkrr
+..krrrrr
+..krrrrr
+..kyyyyy
+..kwwwww
+..kwewww
+..kwewww
+..kwwwwr
+..kwwwww
+..kwrwww
+...kwrrr
+....kkkk
+........`;
 const ART={
 koala:[{g:'#8d9aa8',l:'#c9d2da',p:'#f2a7b5',n:'#2b2530',q:'#8d9aa8'},`
 ........
@@ -294,6 +311,25 @@ phone:[{b:'#2f7fd6',l:'#8cc4ff',w:'#fff'},`
 ...kwwwk
 ...kwwww
 ...kkkkk
+........`],
+jokerr:[{r:'#d6283b',y:'#ffc93c',w:'#fff'},JOKER],
+jokerb:[{r:'#5a5170',y:'#ffc93c',w:'#fff'},JOKER],
+healer:[{w:'#fff',r:'#d6283b'},`
+........
+.....kkk
+....kk..
+....k...
+.kkkkkkk
+kwwwwwww
+kwwwwwrr
+kwwwwwrr
+kwwwrrrr
+kwwwrrrr
+kwwwrrrr
+kwwwwwrr
+kwwwwwrr
+kwwwwwww
+.kkkkkkk
 ........`],
 spade:[{},`
 ...k

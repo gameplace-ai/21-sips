@@ -8,7 +8,8 @@ const critter=([a,n],c='',m='',d=0)=>{const id=ANIMALS[a]+(n?'-'+n:'');return `<
 const face=(p,c)=>critter(lookOf(p),c,mood(p),p);
 const pickFace=p=>`<button class="fb" data-a="face" data-v="${p}" aria-label="Change ${N(p)}'s animal">${face(p)}</button>`;
 const SUIT=['spade','heart','diamond','club'],RANK=['A',2,3,4,5,6,7,8,9,10,'J','Q','K'];
-const card=(c,i=0)=>{const s=Math.floor(c/13);return `<span class="card ${s===1||s===2?'red':''}" style="--i:${i}"><b>${RANK[c%13]}</b>${px(SUIT[s])}</span>`};
+const JN={52:'red joker',53:'black joker',54:'healer'},JI={52:'jokerr',53:'jokerb',54:'healer'};
+const card=(c,i=0)=>{if(c>51)return `<span class="card odd" style="--i:${i}" role="img" aria-label="${JN[c]}">${px(JI[c])}</span>`;const s=Math.floor(c/13);return `<span class="card ${s===1||s===2?'red':''}" style="--i:${i}"><b>${RANK[c%13]}</b>${px(SUIT[s])}</span>`};
 const BACK='<span class="card back"></span>';
 const amt=n=>{const d=Math.floor(n/FULL),l=n%FULL;return d?pl(d,'full drink')+(l?' + '+pl(l,'sip'):''):''};
 const pint=n=>`<span class="pint"><span class="beer" style="--full:${Math.max(0,1-n/FULL)}"></span>${px('glass')}</span>`;
@@ -20,6 +21,11 @@ const viewer=()=>NET?NET.me:S.ph==='play'&&S.eye===S.turn?S.turn:-1;
 function effects(p){
   const x=[],add=(i,n,t,bad)=>x.push({i,n,t,bad});
   if(S.auto[p])add('auto','','Auto 21 this round');
+  if(viewer()===p){
+    if(healed(p))add('healer','','Healer: no punishments this round');
+    const j=jokers(p);if(j.n)add(JI[S.hand[p].find(isJoker)],'',`${j.match?'Matching joker':j.n>1?j.n+' jokers':'Joker'}: ${j.sips} sips when the cards flip${blocked(p)?', but you are covered':''}`,1);
+  }
+  for(const c of new Set(held(p)))add(JI[c],'',`Had a ${JN[c]}. Another one is a full drink`,1);
   if(S.safe[p])add('safe',S.safe[p],`Safe for ${pl(S.safe[p],'round')}`);
   if(S.saved[p])add('boi','','Saved by a mate this round');
   if(S.dbl[p])add('x2',S.dbl[p],`Doubled for ${pl(S.dbl[p],'round')}`,1);
@@ -69,7 +75,8 @@ function say(v){ // the one line that tells you what to do right now: [who, titl
   if(NET&&m&&!actors(m).includes(v))return[actors(m)[0],`Waiting for ${list(actors(m).map(N))}`,`They are sorting out ${CARDOF(m)}.`];
   if(S.ph==='last')return NET?[v,'Last call!',S.rdy[v]?`Waiting for ${list(waitingOn().map(N))}.`:has?'Play a special card now, or lock it in.':'Nearly time to flip the cards.']:[-1,'Last call!','Want to play a special card? Tap your animal. Otherwise, flip the cards.'];
   if(v===S.turn){
-    const t=total(v);
+    const t=total(v),top=S.hand[v][S.hand[v].length-1];
+    if(top>51&&t<21)return[v,top===54?'Healer!':'Joker!',top===54?'No punishments for you this round. Hit or stand.':`${jokers(v).match?'It matches! That is a full drink':'That is half a drink'}. Hit or stand.`];
     if(t===21)return[v,'You hit 21!','Everyone else cops 3 extra sips. Tap Done.'];
     if(t>21)return[v,'Busted!',`You are ${t-21} over.${has?' A special card might save you.':' Tap Done.'}`];
     return[v,NET?'Your turn!':`Your turn, ${N(v)}!`,'Hit, or stand to stop.'];
@@ -156,8 +163,9 @@ function sheet(m){
   case'tally':return head(px('cheers','pop'),'Sips so far')+`<div class="tal">${P().map(i=>({i,s:S.sum[i]})).sort((a,b)=>b.s-a.s).map(({i,s})=>`<div>${face(i)}<b>${N(i)}</b><span><b class="num">${s}</b><small>${amt(s)||pl(FULL-s,'sip')+' to a full drink'}</small></span></div>`).join('')}</div><p class="small">Counts finished rounds. Shots and curse drinks are not included.</p>${btn('close','Keep playing','go big')}${!NET||NET.role==='host'?btn('reset',NET?'End game, back to the lobby':'End game and start over','link'):''}`;
   case'menu':return head(px('auto','pop'),'How to play')+`<ol class="how"><li>Everyone gets 2 cards. Only you see yours.</li><li><b>Hit</b> to take a card, <b>Stand</b> to stop. Get as close to 21 as you can.</li><li>Play your 2 special cards whenever you like. They last the whole game.</li><li>Flip the cards and see who drinks.</li></ol>
     <h3>Who drinks</h3><table><tr><td>Under 21</td><td>1 sip</td></tr><tr><td>Over 21</td><td>2 sips for each point over</td></tr><tr><td>Exactly 21</td><td>None, and everyone else gets 3 extra</td></tr><tr><td>30 sips</td><td>A full drink</td></tr></table>
+    <h3>Rare cards</h3><p>Hidden in the deck, and worth 0 towards 21.</p><ul class="fx rules"><li>${px('jokerr')}<span><b>Joker (2 red, 2 black)</b>Half a drink. If you already had one that colour, it's a full drink. The deck forgets when it's reshuffled.</span></li><li>${px('healer')}<span><b>Healer (2)</b>Gets you out of every punishment this round.</span></li></ul>
     <h3>Special cards</h3><ul class="fx rules">${Object.entries(CARDS).map(([k,c])=>`<li>${px(k)}<span><b>${c[0]}</b>${c[1]}</span></li>`).join('')}</ul>
-    <h3>Good to know</h3><p>Aces are 1 or 11. Jack, queen and king are 10. The round you play a card in counts as the first one. Safe beats doubled. Each 21 adds its own 3 sips, which safe players skip and doubling doesn't touch.</p>${btn('close',S.ph==='setup'?'Close':'Back to the game','go big')}${NET?btn('leave',NET.role==='host'?'Close this game for everyone':'Leave this game','link'):''}`;
+    <h3>Good to know</h3><p>Aces are 1 or 11. Jack, queen and king are 10. The round you play a card in counts as the first one. Safe beats doubled. Each 21 adds its own 3 sips. Safe players skip those and jokers, and doubling doesn't touch either.</p>${btn('close',S.ph==='setup'?'Close':'Back to the game','go big')}${NET?btn('leave',NET.role==='host'?'Close this game for everyone':'Leave this game','link'):''}`;
   }
 }
 
