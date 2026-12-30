@@ -14,7 +14,12 @@ death:['Death Run','Pick someone. For 3 rounds, any special card anyone plays tu
 curse:['The full drink curse','Finish half a drink in 30 seconds, twice, for 6 safe rounds. Fail and you are doubled for 3, with one more chance.']};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 // two decks, plus 2 red jokers (52), 2 black jokers (53) and 2 healers (54). These six are worth 0.
-const deck=()=>shuf([...Array(104).keys()].map(i=>i%52).concat(52,52,53,53,54,54));
+// Jokers and healers stay with whoever drew them, so a reshuffle leaves out the ones players are holding.
+const deck=()=>{
+  const rare=[52,52,53,53,54,54],out=S.hand?P().flatMap(p=>[...held(p),...Array(kept(p)).fill(54),...S.hand[p].filter(c=>c>51)]):[];
+  for(const c of out){const i=rare.indexOf(c);if(i>=0)rare.splice(i,1)}
+  return shuf([...Array(104).keys()].map(i=>i%52).concat(rare));
+};
 const isJoker=c=>c===52||c===53, HALF=15; // a joker is half a drink
 const FULL=30; // sips in a full drink
 const EXTRA=3; // sips each 21 adds for everyone else
@@ -38,13 +43,19 @@ const lookOf=p=>{const [a,c]=S.look&&S.look[p]||[p%6,0];return[ANIMALS[a]?+a:0,C
 const coatFor=(p,a)=>{const used=P().filter(o=>o!==p&&lookOf(o)[0]===a).map(o=>lookOf(o)[1]);let c=0;while(used.includes(c))c++;return c};
 function setAnimal(p,a){if(!ANIMALS[a])return;const l=P().map(lookOf);if(l[p][0]!==a)l[p]=[a,coatFor(p,a)];S.look=l}
 const spareAnimal=()=>{const t=P().map(o=>lookOf(o)[0]),i=ANIMALS.findIndex((_,x)=>!t.includes(x));return i<0?0:i};
-const shuffleUp=()=>{S.deck=deck();S.jok=P().map(()=>[])}; // jokers you have had are forgotten when the deck is reshuffled
 const held=p=>S.jok&&S.jok[p]||[];
-const healed=p=>S.hand[p].includes(54);
+const kept=p=>S.heal&&S.heal[p]||0;                                  // healers on the table from earlier rounds
+const healers=p=>kept(p)+S.hand[p].filter(c=>c===54).length;         // plus any drawn this round
+const healed=p=>!!(S.cure&&S.cure[p]);                               // used one this round
+function useHealer(p){
+  if(!healers(p)||healed(p))return;
+  if(kept(p))S.heal[p]--;else S.hand[p].splice(S.hand[p].indexOf(54),1);
+  (S.cure=S.cure||Z())[p]=1;(S.log=S.log||[]).push(R(p)+' used a healer.');return 1;
+}
 const blocked=p=>S.safe[p]||S.saved[p]||healed(p);
 // half a drink for each joker, or a full one if it matches a joker you already have
 function jokers(p){const h=[...held(p)];let sips=0,match=0,n=0;for(const c of S.hand[p])if(isJoker(c)){n++;if(h.includes(c)){sips+=HALF*2;match++}else sips+=HALF;h.push(c)}return{sips,match,n}}
-const draw=p=>{if(!S.deck.length)shuffleUp();S.hand[p].push(S.deck.pop())};
+const draw=p=>{if(!S.deck.length)S.deck=deck();S.hand[p].push(S.deck.pop())};
 function dealSpecials(){
   // one set of 10 covers up to 5 players; 6 players use two sets, never two the same in one hand
   const n=S.names.length,k=Object.keys(CARDS);
@@ -53,12 +64,15 @@ function dealSpecials(){
   return h.some(x=>x[0]===x[1])?dealSpecials():h;
 }
 function start(){
+  S.hand=null;S.jok=P().map(()=>[]);S.heal=Z();
   Object.assign(S,{ph:'play',round:0,deck:[],sp:dealSpecials(),safe:Z(),dbl:Z(),next:Z(),cheers:Z(),mates:[],death:0,sum:Z(),q:[]});
   deal();
 }
 function deal(){
-  if(S.deck.length<S.names.length*6)shuffleUp();
-  Object.assign(S,{round:S.round+1,hand:P().map(()=>[]),adj:Z(),auto:Z(),saved:Z(),ended:0,ph:'play',eye:-1,log:[]});
+  S.jok=S.jok||P().map(()=>[]);S.heal=S.heal||Z();
+  S.hand=P().map(()=>[]);
+  if(S.deck.length<S.names.length*6)S.deck=deck();
+  Object.assign(S,{round:S.round+1,cure:Z(),adj:Z(),auto:Z(),saved:Z(),ended:0,ph:'play',eye:-1,log:[]});
   S.turn=(S.round-1)%S.names.length;
   for(let i=0;i<2;i++)P().forEach(draw);
   S.msg=R(S.turn)+' goes first this round.';
@@ -94,7 +108,8 @@ function calc(){
   return{out,why,raw};
 }
 const up=(k,p,n)=>S[k][p]=Math.max(S[k][p],n);
-const anySp=()=>S.sp.some(x=>x.length);
+const canPlay=p=>S.sp[p].length||healers(p)&&!healed(p);
+const anySp=()=>P().some(canPlay);
 function settle(){S.r=calc();S.ph='result'}
 function endTurn(){
   S.ended++;S.eye=-1;
@@ -106,6 +121,7 @@ function nextRound(){
   for(const p of P()){
     S.sum[p]+=S.r.out[p];
     if(S.jok)S.jok[p].push(...S.hand[p].filter(isJoker));
+    if(S.heal)S.heal[p]=healers(p);
     if(S.r.raw[p]>0)S.next[p]=0;
     for(const k of ['safe','dbl'])if(S[k][p])S[k][p]--;
     if(S.cheers[p]&&!--S.cheers[p].n)S.cheers[p]=0;
@@ -160,6 +176,7 @@ const A={
     else{up('dbl',m.p,3);m.fail=1}},
   again(){Object.assign(S.q[0],{again:1,fail:0})},
   card(c){S.q=[{k:'card',p:S.turn,c}]}, who(p){S.q=[{k:'who',p:+p}]},
+  cure(){S.q=[{k:'cure',p:S.turn}]}, heal(){const p=S.q.shift().p;if(useHealer(p))S.q.push({k:'healed',p})},
   face(p){S.q=[{k:'animal',p:+p}]}, animal(a){const p=S.q.shift().p;setAnimal(p,+a)},
   menu(){S.q=[{k:'menu'}]}, tally(){S.q=[{k:'tally'}]},
   reset(){S=fresh(S.names,P().map(lookOf));screen='setup'}

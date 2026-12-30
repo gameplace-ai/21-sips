@@ -187,3 +187,4 @@ header{padding:4px 14px}
 .who.three{grid-template-columns:repeat(3,minmax(0,1fr))}.three button{padding:10px 2px 12px}
 .who button.go{background:var(--sun)}
 .card.odd{justify-content:center;background:#fff1b8}.card.odd .px{width:48px;height:48px;align-self:center}.hand.sm .card.odd .px{width:28px;height:28px}
+.spc.heal{background:#fff;--s:#d9cfc0}

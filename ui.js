@@ -22,10 +22,11 @@ function effects(p){
   const x=[],add=(i,n,t,bad)=>x.push({i,n,t,bad});
   if(S.auto[p])add('auto','','Auto 21 this round');
   if(viewer()===p){
-    if(healed(p))add('healer','','Healer: no punishments this round');
     const j=jokers(p);if(j.n)add(JI[S.hand[p].find(isJoker)],'',`${j.match?'Matching joker':j.n>1?j.n+' jokers':'Joker'}: ${j.sips} sips when the cards flip${blocked(p)?', but you are covered':''}`,1);
   }
-  for(const c of new Set(held(p)))add(JI[c],'',`Had a ${JN[c]}. Another one is a full drink`,1);
+  if(healed(p))add('safe','','Used a healer: no punishments this round');
+  if(kept(p))add('healer',kept(p)>1?kept(p):'',kept(p)>1?'Has 2 healers ready to use':'Has a healer ready to use');
+  for(const c of new Set(held(p)))add(JI[c],'',`Stuck with a ${JN[c]}. A matching one is a full drink`,1);
   if(S.safe[p])add('safe',S.safe[p],`Safe for ${pl(S.safe[p],'round')}`);
   if(S.saved[p])add('boi','','Saved by a mate this round');
   if(S.dbl[p])add('x2',S.dbl[p],`Doubled for ${pl(S.dbl[p],'round')}`,1);
@@ -65,7 +66,7 @@ function lobbyScreen(){
 /* ---- the table ---- */
 const CARDOF=m=>m.c?CARDS[m.c][0]:CARDS[m.k]?CARDS[m.k][0]:'';
 function say(v){ // the one line that tells you what to do right now: [who, title, detail]
-  const m=S.q[0],has=v>=0&&S.sp[v].length;
+  const m=S.q[0],has=v>=0&&canPlay(v);
   if(S.ph==='result'){
     const top=Math.max(...S.r.out);
     if(!top)return[-1,'Nobody drinks!','Enjoy it while it lasts.'];
@@ -76,9 +77,9 @@ function say(v){ // the one line that tells you what to do right now: [who, titl
   if(S.ph==='last')return NET?[v,'Last call!',S.rdy[v]?`Waiting for ${list(waitingOn().map(N))}.`:has?'Play a special card now, or lock it in.':'Nearly time to flip the cards.']:[-1,'Last call!','Want to play a special card? Tap your animal. Otherwise, flip the cards.'];
   if(v===S.turn){
     const t=total(v),top=S.hand[v][S.hand[v].length-1];
-    if(top>51&&t<21)return[v,top===54?'Healer!':'Joker!',top===54?'No punishments for you this round. Hit or stand.':`${jokers(v).match?'It matches! That is a full drink':'That is half a drink'}. Hit or stand.`];
+    if(top>51&&t<21)return[v,top===54?'Healer!':'Joker!',top===54?'Keep it, and use it whenever you like. Hit or stand.':`${jokers(v).match?'It matches! That is a full drink':'That is half a drink'}. Hit or stand.`];
     if(t===21)return[v,'You hit 21!','Anyone without a 21 cops 3 extra. Tap Done.'];
-    if(t>21)return[v,'Busted!',`You are ${t-21} over.${has?' A special card might save you.':' Tap Done.'}`];
+    if(t>21)return[v,'Busted!',`You are ${t-21} over.${has?(healers(v)&&!healed(v)?' Your healer can save you.':' A special card might save you.'):' Tap Done.'}`];
     return[v,NET?'Your turn!':`Your turn, ${N(v)}!`,'Hit, or stand to stop.'];
   }
   if(!NET)return[S.turn,`Pass to ${N(S.turn)}`,'Everyone else, look away.'];
@@ -108,7 +109,7 @@ function meHtml(v,enter){
   return `<div class="mine ${isNew&&t>21?'shake':''}">${fun}
     <div class="sum">${NET?face(v):''}${effects(v).map(badge).join('')}${meter(t)}<span class="tot ${t>21?'over':t===21?'hit':''}" aria-label="Total ${t}">${t}</span></div>
     <div class="hand${enter?' enter':''}${isNew?' new':''}" style="--n:${h.length}">${h.map(card).join('')}</div>
-    ${S.sp[v].length?`<div class="sps">${S.sp[v].map(k=>`<button class="spc" data-a="card" data-v="${k}">${px(k)}<b>${CARDS[k][0]}</b></button>`).join('')}</div>`:''}
+    ${canPlay(v)?`<div class="sps">${S.sp[v].map(k=>`<button class="spc" data-a="card" data-v="${k}">${px(k)}<b>${CARDS[k][0]}</b></button>`).join('')}${healers(v)&&!healed(v)?`<button class="spc heal" data-a="cure">${px('healer')}<b>Healer${healers(v)>1?' x'+healers(v):''}</b></button>`:''}</div>`:''}
     ${fx?`<ul class="fx">${fx}</ul>`:''}</div>`;
 }
 function resultHtml(enter){
@@ -139,11 +140,13 @@ function sheet(m){
   const K=m.c&&CARDS[m.c],p=m.p,ic=m.c&&px(m.c,'pop');
   switch(m.k){
   case'gate':return head(face(p,'mid'),`Hand the phone to ${N(p)}`)+`<p>Everyone else, look away.</p>${btn('show',`I'm ${N(p)}`,'go big')}${btn('close','Back','link')}`;
-  case'mine':return head(face(p,'mid'),`${N(p)}, pick a card to play`)+`<div class="peek"><div class="hand sm">${S.hand[p].map(card).join('')}</div><span class="tot">${total(p)}</span></div>${S.death?`<p class="warn">Death Run is on. Any card you play is a shot for ${S.death.to===p?'you':N(S.death.to)}.</p>`:''}${S.sp[p].map(k=>`<button class="play plain" data-a="play" data-v="${k}">${px(k)}<span><b>${CARDS[k][0]}</b>${CARDS[k][1]}</span></button>`).join('')}${btn('close','Not now','link')}`;
+  case'mine':return head(face(p,'mid'),canPlay(p)?`${N(p)}, pick a card to play`:`${N(p)}'s cards`)+`<div class="peek"><div class="hand sm">${S.hand[p].map(card).join('')}</div><span class="tot">${total(p)}</span></div>${S.death?`<p class="warn">Death Run is on. Any card you play is a shot for ${S.death.to===p?'you':N(S.death.to)}.</p>`:''}${S.sp[p].map(k=>`<button class="play plain" data-a="play" data-v="${k}">${px(k)}<span><b>${CARDS[k][0]}</b>${CARDS[k][1]}</span></button>`).join('')}${healers(p)&&!healed(p)?`<button class="play plain" data-a="heal">${px('healer')}<span><b>Healer</b>No punishments for you this round. Then it's gone.</span></button>`:''}${btn('close',canPlay(p)?'Not now':'Hide them again','link')}`;
   case'card':return head(ic,K[0])+`<p>${K[1]}</p>${S.death?`<p class="warn">Death Run is on, so this becomes a shot for ${S.death.to===p?'you':N(S.death.to)} instead.</p>`:''}${NET&&S.q.length?'<p class="warn">Hang on, someone is still choosing.</p>':''}<button data-a="play" data-v="${m.c}" class="go big"${NET&&S.q.length?' disabled':''}>Play it</button>${btn('close','Keep it for later','link')}`;
-  case'who':{const f=effectList(p),s=S.sp[p].length,live=S.ph==='play'||S.ph==='last';return head(face(p,'mid'),N(p))+`<p>${pl(S.hand[p].length,'card')} in hand, ${pl(s,'special card')} left. ${amt(S.sum[p])||pl(S.sum[p],'sip')} so far.</p>${f?`<ul class="fx">${f}</ul>`:''}${!NET&&live&&s?btn('look',`Play one of ${N(p)}'s special cards`,'go',p):''}${btn('close','Close','link')}`}
+  case'who':{const f=effectList(p),s=S.sp[p].length,live=S.ph==='play'||S.ph==='last';return head(face(p,'mid'),N(p))+`<p>${pl(S.hand[p].length,'card')} in hand, ${pl(s,'special card')} left. ${amt(S.sum[p])||pl(S.sum[p],'sip')} so far.</p>${f?`<ul class="fx">${f}</ul>`:''}${!NET&&live?btn('look',`I'm ${N(p)}, show my cards`,'go',p):''}${btn('close','Close','link')}`}
   case'animal':{const cur=lookOf(p);return head(face(p,'mid'),`${N(p)}, pick your animal`)+`<p>If someone already has it, you get it in a different colour.</p><div class="who three">${ANIMALS.map((_,a)=>`<button class="${a===cur[0]?'go':'plain'}" data-a="animal" data-v="${a}">${critter(a===cur[0]?cur:[a,coatFor(p,a)],'','',a)}<b>${ANIMAL_NAMES[a]}</b></button>`).join('')}</div>${btn('close','Back','link')}`}
   case'played':return head(ic,K[0])+`<p><b>${N(p)}</b> played it.</p><p>${m.c==='auto'?`${list(m.T.map(N))} ${m.T.length>1?'have':'has'} 21.`:`No punishments for ${list(m.T.map(N))} for 3 rounds.`}</p>${m.T.length>1?'<p class="warn">Mates Rates: it counts for both of them.</p>':''}${btn('close','Got it','go big')}`;
+  case'cure':return head(px('healer','pop'),'Use your healer?')+`<p>You get out of every punishment this round, including jokers and shots. Then it's gone.</p>${NET&&S.q.length?'<p class="warn">Hang on, someone is still choosing.</p>':''}<button data-a="heal" class="go big"${NET&&S.q.length?' disabled':''}>Use it</button>${btn('close','Keep it for later','link')}`;
+  case'healed':return head(px('healer','pop'),'Healed!')+`<div class="duo">${face(p,'mid win')}</div><p><b>${N(p)}</b> used a healer. No punishments for them this round.</p>${btn('close','Got it','go big')}`;
   case'pick':{const q={boi:'who are you saving?',rock:'who are you taking on?',cheers:'who is drinking with you?',mates:'who is your mate?',death:'who is on the Death Run?'}[m.c];return head(ic,`${N(p)}, ${q}`)+`<p>${K[1]}</p><div class="who">${P().filter(o=>o!==p).map(o=>`<button class="plain" data-a="pick" data-v="${o}">${face(o)}<b>${N(o)}</b></button>`).join('')}</div>`}
   case'aimed':{const o=m.o;return head(ic,K[0])+`<div class="duo">${face(p,'mid')}${px(m.c)}${face(o,'mid')}</div><p>${{death:`<b>${N(o)}</b> is on a Death Run. For 3 rounds, any special card anyone plays is a shot for them.`,boi:`<b>${N(p)}</b> saved <b>${N(o)}</b>. No punishment for ${N(o)} this round.`,cheers:`For 5 rounds, whenever <b>${N(p)}</b> cops a punishment, <b>${N(o)}</b> cops it too.`,mates:`<b>${N(p)}</b> and <b>${N(o)}</b> are mates for 5 rounds. Any special card or 21 one of them gets counts for both.`}[m.c]}</p>${btn('close','Got it','go big')}`}
   case'shot':return head(px('death','pop'),'Death Run!')+`<p>${K[0]} turned into a shot.</p>${m.safe?`<p><b>${N(m.o)}</b> is safe, so nobody has to.</p>`:`<div class="duo">${face(m.o,'mid ouch')}</div><p><b>${N(m.o)}</b>, take a shot. Half a drink if you can't do shots.</p>`}${btn('close','Done','go big')}`;
@@ -163,7 +166,7 @@ function sheet(m){
   case'tally':return head(px('cheers','pop'),'Sips so far')+`<div class="tal">${P().map(i=>({i,s:S.sum[i]})).sort((a,b)=>b.s-a.s).map(({i,s})=>`<div>${face(i)}<b>${N(i)}</b><span><b class="num">${s}</b><small>${amt(s)||pl(FULL-s,'sip')+' to a full drink'}</small></span></div>`).join('')}</div><p class="small">Counts finished rounds. Shots and curse drinks are not included.</p>${btn('close','Keep playing','go big')}${!NET||NET.role==='host'?btn('reset',NET?'End game, back to the lobby':'End game and start over','link'):''}`;
   case'menu':return head(px('auto','pop'),'How to play')+`<ol class="how"><li>Everyone gets 2 cards. Only you see yours.</li><li><b>Hit</b> to take a card, <b>Stand</b> to stop. Get as close to 21 as you can.</li><li>Play your 2 special cards whenever you like. They last the whole game.</li><li>Flip the cards and see who drinks.</li></ol>
     <h3>Who drinks</h3><table><tr><td>Under 21</td><td>1 sip</td></tr><tr><td>Over 21</td><td>2 sips for each point over</td></tr><tr><td>Exactly 21</td><td>None, and everyone without a 21 gets 3 extra</td></tr><tr><td>30 sips</td><td>A full drink</td></tr></table>
-    <h3>Rare cards</h3><p>Hidden in the deck, and worth 0 towards 21.</p><ul class="fx rules"><li>${px('jokerr')}<span><b>Joker (2 red, 2 black)</b>Half a drink. If you already had one that colour, it's a full drink. The deck forgets when it's reshuffled.</span></li><li>${px('healer')}<span><b>Healer (2)</b>Gets you out of every punishment this round.</span></li></ul>
+    <h3>Rare cards</h3><p>Hidden in the deck, worth 0 towards 21, and they stick to whoever draws them.</p><ul class="fx rules"><li>${px('jokerr')}<span><b>Joker (2 red, 2 black)</b>Half a drink when you draw it. It stays with you all game, and if you draw its match, that's a full drink.</span></li><li>${px('healer')}<span><b>Healer (2)</b>Keep it until you need it. Use it to get out of every punishment for one round, then it's gone.</span></li></ul>
     <h3>Special cards</h3><ul class="fx rules">${Object.entries(CARDS).map(([k,c])=>`<li>${px(k)}<span><b>${c[0]}</b>${c[1]}</span></li>`).join('')}</ul>
     <h3>Good to know</h3><p>Aces are 1 or 11. Jack, queen and king are 10. The round you play a card in counts as the first one. Safe beats doubled. Each 21 adds its own 3 sips, so two of them is 6. Safe players skip those and jokers, and doubling doesn't touch either.</p>${btn('close',S.ph==='setup'?'Close':'Back to the game','go big')}${NET?btn('leave',NET.role==='host'?'Close this game for everyone':'Leave this game','link'):''}`;
   }
