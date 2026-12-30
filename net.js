@@ -1,7 +1,7 @@
 /* ---------- multi phone ----------
    One phone (the host) runs the real game. Every other phone sends taps to it and
    gets back a copy of the table with everyone else's cards taken out. */
-const SAVE='sips21net', PRE='sips21-', ABC='ABCDEFGHJKMNPQRSTUVWXYZ';
+const SAVE='sips21net', PRE='sips21-', ABC='BCDFGHJKLMNPQRSTVWXZ';
 const store=(k,v)=>{try{v===undefined?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const rand=(n,a)=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>a[x%a.length]).join('');

@@ -40,7 +40,7 @@ function startScreen(){
     ${S.names.length<6?btn('add','+ Add a player','plain'):''}${btn('start','Deal the cards','go big')}${btn('home','Back','link')}</div>`;
   if(screen==='multi')return `<div class="set"><h1>Multi phone</h1>${err?`<p class="err" role="alert">${esc(err)}</p>`:''}
     <label>Your name<input id="mname" maxlength="14" autocomplete="off" value="${esc(form.name)}"></label>
-    <div class="panel"><h2>Got a code?</h2><input id="mcode" class="codein" aria-label="Game code" placeholder="ABCDE" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(form.code)}">${btn('join','Join the game',form.code?'go':'plain')}</div>
+    <div class="panel"><h2>Got a code?</h2><input id="mcode" class="codein" aria-label="Game code" placeholder="BCDFG" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(form.code)}">${btn('join','Join the game',form.code?'go':'plain')}</div>
     <div class="panel"><h2>Starting it?</h2><p>You'll get a code to share with everyone else.</p>${btn('host','Start a new game',form.code?'plain':'go')}</div>${btn('home','Back','link')}</div>`;
   return `${pub(6)}<div class="set home"><h1 class="logo"><span>21</span> Sips</h1><p>Get to 21. Miss, and you drink.</p>
     <button class="go mode" data-a="multi">${px('phone')}${px('phone')}<span><b>Multi phone</b>Everyone uses their own</span></button>
