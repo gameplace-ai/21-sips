@@ -54,6 +54,9 @@ const cardsOf=p=>{
 };
 const BACK='<span class="card back"></span>';
 const amt=n=>{const d=Math.floor(n/FULL),l=n%FULL;return d?pl(d,'full drink')+(l?' + '+pl(l,'sip'):''):''};
+// 35 sips as things you can count: a beer for every 30, then what is left over
+const beers=n=>{const d=Math.floor(n/FULL),l=n%FULL;return d?`<span class="beers">${d>1?`<b>${d}</b>`:''}${px('mug')}</span>${l?`<b>+${l}</b>`:''}`:`<b>${n}</b>`};
+const sums=n=>{const d=Math.floor(n/FULL),l=n%FULL;return d?`${n} sips = ${pl(d,'drink')}${l?` (${d*FULL}) + ${l}`:''}`:''};
 const pint=n=>`<svg class="pint" viewBox="0 0 48 56" role="img" aria-label="${amt(n)||pl(n,'sip')}"><defs><linearGradient id="beer" x1="0" x2="1"><stop offset="0" stop-color="#ffc62e"/><stop offset=".55" stop-color="#ffab12"/><stop offset="1" stop-color="#d97a06"/></linearGradient><clipPath id="glass"><path d="M6 5h36l-4 44a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z"/></clipPath></defs><path d="M4 3h40l-4.300 47a4 4 0 0 1-4 3.700H12.300a4 4 0 0 1-4-3.700z" fill="#8fb4bf55"/><g clip-path="url(#glass)"><g class="fill" style="--y:${Math.min(1,n/FULL)*46}px"><path d="M-48 11q12-4 24 0t24 0 24 0 24 0v60h-96z" fill="url(#beer)"/><path class="foam" d="M-48 9q12-4 24 0t24 0 24 0 24 0v5q-12 4-24 0t-24 0-24 0-24 0z" fill="#fffaf0"/></g></g><path d="M12 9l2.500 36" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/><path d="M4 3h40l-4.300 47a4 4 0 0 1-4 3.700H12.300a4 4 0 0 1-4-3.700z" fill="none" stroke="#5d7f8a" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
 const SMALL='<p class="small mid">18+ or 21+ only</p>';
 // whose cards this screen may show: -1 means nobody has said they are holding the phone
@@ -118,7 +121,7 @@ function say(v){ // the one line that tells you what to do right now: [who, titl
     const top=Math.max(...S.r.out);
     if(!top)return[-1,'Nobody drinks!','Enjoy it while it lasts.'];
     const w=P().filter(p=>S.r.out[p]===top);
-    return[w[0],'Drink up!',w.length===S.names.length?`Everyone has ${pl(top,'sip')}.`:`${list(w.map(N))} ${w.length>1?'have':'has'} the most: ${pl(top,'sip')}${w.length>1?' each':''}.`];
+    return[w[0],'Drink up!',w.length===S.names.length?`Everyone has ${amt(top)||pl(top,'sip')}.`:`${list(w.map(N))} ${w.length>1?'have':'has'} the most: ${amt(top)||pl(top,'sip')}${w.length>1?' each':''}.`];
   }
   if(NET&&m&&!actors(m).includes(v))return[actors(m)[0],`Waiting for ${list(actors(m).map(N))}`,`They are sorting out ${CARDOF(m)}.`];
   if(S.ph==='last')return NET?[v,'Last call!',S.rdy[v]?`Waiting for ${list(waitingOn().map(N))}.`:has?'Play a special card now, or lock it in.':'Nearly time to flip the cards.']:[-1,'Last call!','Want to play a special card? Tap your animal first.'];
@@ -168,7 +171,7 @@ function meHtml(v,enter){
 function resultHtml(enter){
   return `<div class="rows${S.names.length>2?' tight':''}${enter?' enter':''}">${P().map((p,i)=>{const n=S.r.out[p],t=total(p),w=esc(S.r.why[p]).split('. ');
     return `<div class="rowr ${NET&&p===NET.me?'you':''}" style="--i:${i}">${face(p,t===21?'win':n>=10?'ouch':'')}<div class="rt"><div class="rn"><b>${N(p)}</b><span class="t ${t>21?'over':t===21?'hit':''}">${t}</span></div><div class="hand sm">${S.hand[p].map(card).join('')}</div>
-    <p>${w.join(S.names.length>2?', ':'<br>')}</p>${NET&&S.off[p]?'<p class="offl">Lost connection</p>':''}${amt(n)?`<p class="fd">${amt(n)}!</p>`:''}</div><div class="rs">${pint(n)}<b>${n}</b><span>${n===1?'sip':'sips'}</span></div></div>`}).join('')}</div>`;
+    <p>${w.join(S.names.length>2?', ':'<br>')}</p>${NET&&S.off[p]?'<p class="offl">Lost connection</p>':''}${amt(n)?`<p class="fd">${sums(n)}</p>`:''}</div><div class="rs">${n<FULL?pint(n):''}${beers(n)}<span>${n%FULL===0&&n?(n>FULL?'full drinks':'full drink'):n%FULL===1?'sip':'sips'}</span></div></div>`}).join('')}</div>`;
 }
 /* ---- the end of the night ---- */
 // for picking the soberest, a shot is worth the half drink it can be swapped for
@@ -209,7 +212,7 @@ function actHtml(v){
 
 // shots are counted on their own; the curse is already in the sips
 const extras=p=>{const t=S.st&&S.st[p]||{};return (t.shots?`<small class="ex">${px('death')} ${pl(t.shots,'shot')}</small>`:'')+(t.curse?`<small class="ex">${px('curse')} ${t.curse} from the curse</small>`:'')};
-const tallyList=()=>`<div class="tal">${P().map(i=>({i,s:S.sum[i]})).sort((a,b)=>b.s-a.s).map(({i,s})=>`<div>${face(i)}<b>${N(i)}</b><span><b class="num">${s}</b><small>${amt(s)||pl(FULL-s,'sip')+' to a full drink'}</small>${extras(i)}</span></div>`).join('')}</div>`;
+const tallyList=()=>`<div class="tal">${P().map(i=>({i,s:S.sum[i]})).sort((a,b)=>b.s-a.s).map(({i,s})=>`<div>${face(i)}<div class="tn"><b>${N(i)}</b><span class="prog"><i style="width:${s%FULL/FULL*100}%"></i></span><small>${s%FULL}/${FULL} to ${s>=FULL?'the next':'a full'} drink</small></div><span><span class="num">${beers(s)}</span><small>${s<FULL?(s===1?'sip':'sips'):pl(s,'sip')}</small>${extras(i)}</span></div>`).join('')}</div>`;
 
 /* ---- pop-ups ---- */
 const head=(i,t)=>`<div class="hd"><span class="glow">${i}</span><h2>${t}</h2></div>`;
@@ -242,9 +245,9 @@ function sheetFor(m){
     const l=m.again?'Last chance':m.n?'Second half':'First half';
     if(m.end){const s=Math.max(0,Math.ceil((m.end-Date.now())/1000));return head(I,`${N(p)}: ${l.toLowerCase()}`)+`<div class="clock" id="tick">${s||'Time!'}</div>${btn('done','Finished it!','go big')}${btn('fail',"Didn't make it",'plain')}`}
     return head(I,m.again?l:'The full drink curse')+`<p>${N(p)}: ${m.again?'half a drink in 30 seconds for 3 safe rounds.':m.n?'one down. Take a breather, and start the second half when you are ready.':'finish half a drink in 30 seconds, twice, for 6 safe rounds.'}</p>${btn('time','Start the clock','go big')}${btn('fail','Give up','link')}`}
-  case'tally':return head(px('cheers','pop'),'Sips so far')+`${tallyList()}<p class="small">Sips are added at the end of each round.</p>${btn('close','Keep playing','go big')}${!NET||NET.role==='host'?btn('reset',NET?'End game, back to the lobby':'End game and start over','link'):''}`;
+  case'tally':return head(px('cheers','pop'),'Sips so far')+`${tallyList()}${btn('close','Keep playing','go big')}${!NET||NET.role==='host'?btn('reset',NET?'End game, back to the lobby':'End game and start over','link'):''}`;
   case'menu':return head(px('auto','pop'),'How to play')+`<ol class="how"><li>Everyone gets 2 cards. Only you see yours.</li><li><b>Hit</b> to take a card, <b>Stand</b> to stop. Get as close to 21 as you can.</li><li>Play your 2 special cards whenever you like. They last the whole game.</li><li>Flip the cards and see who drinks.</li><li>Keep going until the cards run out, then see who won what.</li></ol>
-    <h3>Who drinks</h3><table><tr><td>Under 21</td><td>1 sip</td></tr><tr><td>Over 21</td><td>2 sips for each point over</td></tr><tr><td>Exactly 21</td><td>None, and everyone without a 21 gets 3 extra</td></tr><tr><td>30 sips</td><td>A full drink</td></tr></table>
+    <h3>Who drinks</h3><table><tr><td>Under 21</td><td>1 sip</td></tr><tr><td>Over 21</td><td>2 sips for each point over</td></tr><tr><td>Exactly 21</td><td>None, and everyone without a 21 gets 3 extra</td></tr><tr><td>30 sips</td><td>${px('mug')} A full drink</td></tr></table>
     <h3>Rare cards</h3><p>Hidden in the deck, worth 0 towards 21, and they stick to whoever draws them.</p><ul class="fx rules"><li>${px('jokerr')}<span><b>Joker (a matching pair per deck)</b>Half a drink when you draw it. It stays with you all game, and if you draw its match, that's a full drink.</span></li><li>${px('healer')}<span><b>Healer (1 per deck)</b>Keep it until you need it. Use it to get out of every punishment for one round, then it's gone.</span></li></ul>
     <h3>Special cards</h3><ul class="fx rules">${Object.entries(CARDS).map(([k,c])=>`<li>${px(k)}<span><b>${c[0]}</b>${c[1]}</span></li>`).join('')}</ul>
     <h3>What the animals show</h3><ul class="fx looks">${[[{hat:'hatrw'},'Half a hat: has one joker'],[{hat:'hatr'},'Full hat: has the matching pair'],[{halo:1},'Has a healer'],[{eyes:'shades'},'Got 21'],[{eyes:'xx'},'Busted'],[{bubble:1},'Safe from punishment'],[{cloud:1},'Doubled'],[{skull:1},'On a Death Run'],[{hat:'crown'},'Fewest sips so far'],[{band:'band0'},'Mates wear matching bands'],[{mug:1},'In a Cheers moite']].map(([o,t],i)=>`<li>${critter([i%6,0],'',0,i,o)}<span>${t}</span></li>`).join('')}</ul><div class="stages">${[0,1,2,3,4].map(l=>`<span>${critter([0,0],'',l)}<small>${['0','10+','30+','60+','90+'][l]}</small></span>`).join('')}</div><p>The more sips you rack up, the worse your animal looks.</p>

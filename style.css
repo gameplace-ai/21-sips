@@ -306,5 +306,14 @@ header{gap:7px}.pile+.rd{padding-left:4px}
 .fit2 .mine .spc,.fit2 .mine .n3 .spc{flex-direction:row;align-items:center;text-align:left;min-height:52px;gap:7px;font-size:13px;padding:6px 6px 9px}.fit2 .mine .spc .px,.fit2 .mine .n3 .spc .px{width:28px;height:28px}
 .fit3 .mine .hand{--cw:82px}.fit3 .mine .card b{font-size:33px}.fit3 .mine .card svg{width:42px;height:42px}.fit3 .mine .card em{top:39px;font-size:14px}.fit3 .mine .card.odd .px{width:60px;height:60px}.fit3 .dial{width:78px;height:78px}.fit3 .dial .tot{font-size:38px}.fit3 .ask{min-height:78px}.fit3 .line h2{font-size:25px}.fit3 .line p{font-size:15px}
 .fit4 .seats .seat .face{width:38px;height:38px}.fit4 .seat .bs>:nth-child(n+2){display:none}.fit4 .seat{padding:3px 2px}.fit4 #act{padding:9px 14px 11px}.fit4 #act button.big{min-height:54px}
-.fit1 .steps{display:none}.fit2 .fd{display:none}.fit2 .rows{gap:5px}.fit2 .rowr{padding:5px 11px}
+.fit1 .steps{display:none}.fit4 .fd{display:none}.fit2 .rows{gap:5px}.fit2 .rowr{padding:5px 11px}
 .fit3 .say{margin:6px 14px 8px;padding:5px 14px}.fit3 .say .face{width:38px;height:38px}.fit3 .say h2{font-size:20px}.fit3 #me{margin-top:4px}.fit4 .tight .rt{font-size:13px}.fit4 .tight .face{width:32px;height:32px}.fit4 .tight .tall{margin-top:9px}
+/* full drinks as beers */
+.beers{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}.beers .px{width:30px;height:27px}
+.rs .beers b,.rs>b{font:400 31px/1.05 var(--big)}.tight .rs{width:62px}.tight .beers .px{width:26px;height:23px}.tight .rs .beers b,.tight .rs>b{font-size:25px}
+.tight .rs>.beers+b{font-size:23px}
+.tal .tn{flex:1;display:grid;gap:3px;line-height:1.15}.tal .tn b{font-size:18px;overflow-wrap:anywhere}.tal small{font-size:13px;opacity:.85}
+.prog{height:9px;border-radius:9px;background:#14262e1c;overflow:hidden}.prog i{display:block;height:100%;border-radius:9px;background:linear-gradient(#ffd24a,#f59a10)}
+.num{display:inline-flex;align-items:center;gap:5px;justify-content:flex-end}.num b{font:inherit}
+td .px{width:24px;height:22px;vertical-align:-5px}
+.tal{gap:7px}.tal>div{padding:6px 14px}
