@@ -294,3 +294,17 @@ header{gap:7px}.pile+.rd{padding-left:4px}
 /* what a letter card is worth, tucked under the letter so it shows when cards overlap */
 .card em{position:absolute;left:9px;top:49px;min-width:24px;padding:2px 5px 1px;border-radius:7px;background:#14262e14;font:400 17px/1.1 var(--big);text-align:center;color:inherit}
 @media(max-height:700px){.card em{top:42px;font-size:15px}}
+/* nothing important below the fold: your effects are small icons you can tap */
+.mefx,.meface{background:none;box-shadow:none;min-height:0;padding:0;border-radius:10px;text-align:left}
+.mefx{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;color:#fff}.mefx .badge{padding:2px 6px;font-size:14px}.meface{align-self:flex-end;line-height:0}
+/* results for a crowd: one slim row each */
+.tight{gap:7px}.tight .rowr{padding:7px 11px;gap:10px;border-radius:16px}.tight .face{width:38px;height:38px}
+.tight .rt{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;font-size:14px;line-height:1.15}.tight .rt p{grid-column:1/-1;margin-top:3px}
+.tight .rn b{font-size:17px}.tight .t{font-size:19px}.tight .hand.sm{flex-wrap:nowrap;padding:0;gap:3px;overflow:hidden}.tight .hand.sm .card{width:22px;height:25px;border-radius:5px;margin:1px 0}.tight .hand.sm .card b{position:static;display:grid;place-items:center;height:100%;font-size:15px}.tight .hand.sm svg{display:none}.tight .hand.sm .px{width:20px;height:20px}
+.tight .pint{display:none}.tight .rs{width:44px;font-size:13px}.tight .rs>b{font-size:27px}
+.fit1 .log{display:none}.fit1 .seats{padding-top:7px}.fit1 #me{margin-top:7px}.fit1 .mine .spc,.fit1 .mine .n3 .spc{min-height:80px;gap:3px;padding:6px 4px 8px;font-size:13.500px}.fit1 .mine .spc .px,.fit1 .mine .n3 .spc .px{width:34px;height:34px}
+.fit2 .mine .spc,.fit2 .mine .n3 .spc{flex-direction:row;align-items:center;text-align:left;min-height:52px;gap:7px;font-size:13px;padding:6px 6px 9px}.fit2 .mine .spc .px,.fit2 .mine .n3 .spc .px{width:28px;height:28px}
+.fit3 .mine .hand{--cw:82px}.fit3 .mine .card b{font-size:33px}.fit3 .mine .card svg{width:42px;height:42px}.fit3 .mine .card em{top:39px;font-size:14px}.fit3 .mine .card.odd .px{width:60px;height:60px}.fit3 .dial{width:78px;height:78px}.fit3 .dial .tot{font-size:38px}.fit3 .ask{min-height:78px}.fit3 .line h2{font-size:25px}.fit3 .line p{font-size:15px}
+.fit4 .seats .seat .face{width:38px;height:38px}.fit4 .seat .bs>:nth-child(n+2){display:none}.fit4 .seat{padding:3px 2px}.fit4 #act{padding:9px 14px 11px}.fit4 #act button.big{min-height:54px}
+.fit1 .steps{display:none}.fit2 .fd{display:none}.fit2 .rows{gap:5px}.fit2 .rowr{padding:5px 11px}
+.fit3 .say{margin:6px 14px 8px;padding:5px 14px}.fit3 .say .face{width:38px;height:38px}.fit3 .say h2{font-size:20px}.fit3 #me{margin-top:4px}.fit4 .tight .rt{font-size:13px}.fit4 .tight .face{width:32px;height:32px}.fit4 .tight .tall{margin-top:9px}
