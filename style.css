@@ -208,3 +208,30 @@ header{padding:4px 14px}
 .tall{margin-top:.5em}.tile .tall{margin-top:9px}.mid.tall,.large.tall{margin-top:36px}
 .looks{grid-template-columns:repeat(2,minmax(0,1fr))}.looks li{padding:14px 9px 8px;gap:16px}.looks .face{width:40px;height:40px;margin-left:6px}
 .stages{display:flex;justify-content:space-between;background:#fff;padding:14px 8px 6px}.stages span{display:grid;justify-items:center}.stages .face{display:block}
+/* bands, mugs and moods */
+.face .band{aspect-ratio:16/3;bottom:-10%;left:0}
+.face .mug{width:44%;aspect-ratio:10/9;right:-22%;bottom:-10%;animation:float 1.4s steps(2) infinite}
+.face .anger{width:36%;aspect-ratio:1;right:-8%;top:-14%;animation:float .5s steps(2) infinite}
+.face .love{width:34%;aspect-ratio:1;right:-10%;top:-20%;animation:love 1.2s steps(6) infinite}
+@keyframes love{0%{transform:translateY(40%) scale(.6)}100%{transform:translateY(-60%);opacity:0}}
+.duo{gap:22px;padding:10px 0}.duo .px.pop{width:48px;height:48px}
+.do-death .face:last-child{animation:shake .4s steps(6) infinite}
+.do-cheers .face:first-child{animation:leanr .8s steps(3) infinite}.do-cheers .face:last-child{animation:leanl .8s steps(3) infinite}
+.do-mates .face,.do-boi .face{animation:hop .6s steps(2) infinite}
+@keyframes leanr{50%{transform:translateX(14px) rotate(10deg)}}@keyframes leanl{50%{transform:translateX(-14px) rotate(-10deg)}}
+.enter .rowr .face .mug{animation:clink .5s calc(var(--i)*.22s + .4s) steps(3) 3}
+@keyframes clink{50%{transform:translate(-20%,-30%) rotate(-25deg)}}
+/* last orders */
+.bellbar{display:flex;justify-content:center;align-items:center;gap:10px;background:var(--red);color:#fff;margin:8px 14px 0;padding:4px;text-align:center;line-height:1.1}
+.bellbar .px{width:26px;height:26px;transform-origin:top;animation:ring .5s steps(4) infinite}
+@keyframes ring{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+/* deck choice, sound button */
+.decks>div{display:flex;gap:6px}.decks button{flex:1;font:400 18px/1.3 var(--big)}.decks p{font-size:19px}
+.snd{padding:4px 9px!important}.snd .px{width:26px;height:24px}
+@media(max-width:360px){.wd{display:none}}
+/* the end of the night */
+.over{padding:4px 18px 20px;display:grid;gap:14px}.ot{display:grid;justify-items:center;gap:10px;text-align:center}.ot h1{font:400 22px/1.3 var(--big)}.ot .px{width:112px;height:112px;animation:hop 1s steps(2) infinite}
+.award .ai{width:40px;height:40px}.award .s-crown{height:15px}.award .s-cloud{height:30px}.award .s-mug{height:36px}.award h3{margin:0 0 3px;font-size:13px;color:#96172a}.award .rt>b{font-size:24px}
+.aw{display:flex;gap:4px;padding-right:4px}.aw .face:nth-child(2){margin-left:-14px}
+.ph-over #act{background:var(--wall);border-top:4px solid var(--k)}.ph-over #act button{font-size:14px}.ph-over #act .plain{font:inherit}
+.over .tal{color:var(--k)}

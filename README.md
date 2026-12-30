@@ -11,7 +11,7 @@ A drinking card game based on 21, for 2 to 6 players. Runs in any phone browser.
 
 Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves the files as they are.
 
-- `rules.js`: dealing, special cards, jokers, healers and who drinks
+- `rules.js`: dealing, special cards, jokers, healers, who drinks and how the game ends
 - `ui.js`, `style.css`: screens and animations
 - `sprites.js`: the pixel art, drawn as text
 - `net.js`: multi phone

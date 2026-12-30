@@ -322,6 +322,7 @@ phone:[{b:'#2f7fd6',l:'#8cc4ff',w:'#fff'},`
 ........`],
 jokerr:[{r:'#d6283b',y:'#ffc93c',w:'#fff'},JOKER],
 jokerb:[{r:'#5a5170',y:'#ffc93c',w:'#fff'},JOKER],
+jokerc:[{r:'#2f7fd6',y:'#ffc93c',w:'#fff'},JOKER],
 healer:[{w:'#fff',r:'#d6283b'},`
 ........
 .....kkk
@@ -341,6 +342,7 @@ kwwwwwww
 ........`],
 hatr:[{r:'#d6283b',y:'#ffc93c'},HAT],
 hatb:[{r:'#5a5170',y:'#ffc93c'},HAT],
+hatc:[{r:'#2f7fd6',y:'#ffc93c'},HAT],
 hat2:[{r:'#d6283b',b:'#5a5170',y:'#ffc93c'},`
 .yk..........ky.
 ykrk...kk...kbky
@@ -375,6 +377,83 @@ cloud:[{g:'#6d7685',y:'#ffc93c'},`
 ......kyk.......
 .....kyk........
 .....kk.........`],
+mug:[{w:'#fff',y:'#ffc93c',o:'#d98a1c'},`
+.wwwwww...
+kwwwwwwk..
+kyyyyyykkk
+kyoyoyyk.k
+kyoyoyyk.k
+kyoyoyykkk
+kyoyoyyk..
+kyyyyyyk..
+kkkkkkkk..`,1],
+anger:[{r:'#d6283b'},`
+..r.
+..r.
+rr..
+....
+....
+rr..
+..r.
+..r.`],
+bell:[{y:'#ffc93c',w:'#fff1b8',o:'#d98a1c'},`
+.......k
+......ky
+.....kyy
+....kwyy
+....kwyy
+...kwyyy
+...kwyyy
+...kwyyy
+..kwyyyy
+..kyyyyy
+.kkkkkkk
+......ko
+.......k
+........
+........
+........`],
+trophy:[{y:'#ffc93c',w:'#fff1b8',o:'#8f4a28'},`
+........
+..kkkkkk
+kkkyyyyy
+k.kwyyyy
+k.kwyyyy
+kkkwyyyy
+...kyyyy
+....kyyy
+.....kyy
+......ky
+......ky
+.....kyy
+....kkkk
+....kooo
+....kkkk
+........`],
+sndon:[{},`
+...kk.....
+..kkk..k..
+kkkkk...k.
+kkkkk.k.k.
+kkkkk.k.k.
+kkkkk.k.k.
+kkkkk...k.
+..kkk..k..
+...kk.....`,1],
+sndoff:[{r:'#d6283b'},`
+...kk.....
+..kkk.....
+kkkkkr...r
+kkkkk.r.r.
+kkkkk..r..
+kkkkk.r.r.
+kkkkkr...r
+..kkk.....
+...kk.....`,1],
+...Object.fromEntries(['#ff5c78','#4f8fe0','#4fae4a','#ffc93c','#9a62d8','#ff9a3c'].map((c,i)=>['band'+i,[{c,w:'#fff'},`
+..kccccc
+..kcwccc
+..kkkkkk`]])),
 bubble:[{l:'#8cc4ff',w:'#fff'},`
 .....lll
 ...ll...
@@ -463,8 +542,8 @@ const pixels=(rows,pal)=>{
 };
 {
   let css='';
-  for(const [id,[pal,txt]] of Object.entries(ART)){
-    const rows=txt.trim().split('\n').map(r=>{r=r.trimEnd();return r.length===16?r:r+[...r].reverse().join('')});
+  for(const [id,[pal,txt,raw]] of Object.entries(ART)){
+    const rows=txt.trim().split('\n').map(r=>{r=r.trimEnd();return raw||r.length===16?r:r+[...r].reverse().join('')});
     const add=(n,p)=>css+=`.s-${n}{background-image:url(${pixels(rows,p)})}`;
     add(id,pal);
     if(ANIMALS.includes(id)){
@@ -488,6 +567,8 @@ const pixels=(rows,pal)=>{
       sh[eye+1][l]=sh[eye+1][R]='w';only('shades',sh,{w:'#8cc4ff'});
       const xx=blank();for(const c of [l,R])for(const [y,x] of [[-1,-1],[-1,1],[0,0],[1,-1],[1,1]])xx[eye+y][c+x]='k';
       only('xx',xx,{});
+      const br=blank();for(const [y,x] of [[-2,-1],[-1,0],[-1,1]]){br[eye+y][l+x]='k';br[eye+y][R-x]='k'}
+      only('brows',br,{});
     }
   }
   // the pub behind the start screen

@@ -13,21 +13,15 @@ cheers:['Cheers moite','Pick someone. For 5 rounds, any punishment you get, they
 death:['Death Run','Pick someone. For 3 rounds, any special card anyone plays turns into a shot for them. Half a drink if they can\'t do shots.'],
 curse:['The full drink curse','Finish half a drink in 30 seconds, twice, for 6 safe rounds. Fail and you are doubled for 3, with one more chance.']};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-// two decks, plus 2 red jokers (52), 2 black jokers (53) and 2 healers (54). These six are worth 0.
-// Jokers and healers stay with whoever drew them, so a reshuffle leaves out those,
-// along with whatever is still in people's hands.
-const deck=()=>{
-  const rare=[52,52,53,53,54,54],out=S.hand?P().flatMap(p=>[...held(p),...Array(kept(p)).fill(54),...S.hand[p].filter(c=>c>51)]):[];
-  for(const c of out){const i=rare.indexOf(c);if(i>=0)rare.splice(i,1)}
-  const all=[...Array(104).keys()].map(i=>i%52);
-  if(S.hand)for(const c of S.hand.flat()){const i=c<52?all.indexOf(c):-1;if(i>=0)all.splice(i,1)}
-  return shuf(all.concat(rare));
-};
-const isJoker=c=>c===52||c===53, HALF=15; // a joker is half a drink
+// Each deck brings one healer (54) and its own matching pair of jokers: red (52), black (53), then blue (55).
+// Jokers and healers are worth 0.
+const PAIRS=[52,53,55];
+const deck=()=>shuf(Array.from({length:S.decks||2},(_,i)=>[...Array(52).keys(),PAIRS[i],PAIRS[i],54]).flat());
+const isJoker=c=>PAIRS.includes(c), HALF=15; // a joker is half a drink
 const cardsLeft=()=>S.deck?S.deck.length:S.left||0;
 const FULL=30; // sips in a full drink
 const EXTRA=3; // sips each 21 adds for everyone else
-const fresh=(n,look)=>({v:2,ph:'setup',names:n||['Player 1','Player 2'],look:look||[[0,0],[1,0]],q:[]});
+const fresh=(n,look,decks)=>({v:2,ph:'setup',decks:decks||2,names:n||['Player 1','Player 2'],look:look||[[0,0],[1,0]],q:[]});
 let S=fresh(), tick, isNew=0, screen='home';
 let NET=null; // multi phone: {role,code,me,token,name,...}, null when sharing one phone
 const P=()=>S.names.map((_,i)=>i), Z=()=>S.names.map(()=>0), two=()=>S.names.length===2;
@@ -59,7 +53,8 @@ function useHealer(p){
 const blocked=p=>S.safe[p]||S.saved[p]||healed(p);
 // half a drink for each joker, or a full one if it matches a joker you already have
 function jokers(p){const h=[...held(p)];let sips=0,match=0,n=0;for(const c of S.hand[p])if(isJoker(c)){n++;if(h.includes(c)){sips+=HALF*2;match++}else sips+=HALF;h.push(c)}return{sips,match,n}}
-const draw=p=>{if(!S.deck.length){S.deck=deck();if(S.round)(S.log=S.log||[]).push('Deck ran out, so it was reshuffled.')}S.hand[p].push(S.deck.pop())};
+const draw=p=>{if(S.deck.length)S.hand[p].push(S.deck.pop())}; // no reshuffling: the game ends with the deck
+const lastRound=()=>cardsLeft()<S.names.length*2;              // not enough left to deal everyone in again
 function dealSpecials(){
   // one set of 10 covers up to 5 players; 6 players use two sets, never two the same in one hand
   const n=S.names.length,k=Object.keys(CARDS);
@@ -68,7 +63,7 @@ function dealSpecials(){
   return h.some(x=>x[0]===x[1])?dealSpecials():h;
 }
 function start(){
-  S.hand=null;S.jok=P().map(()=>[]);S.heal=Z();
+  S.hand=null;S.st=null;S.jok=P().map(()=>[]);S.heal=Z();
   Object.assign(S,{ph:'play',round:0,deck:[],sp:dealSpecials(),safe:Z(),dbl:Z(),next:Z(),cheers:Z(),mates:[],death:0,sum:Z(),q:[]});
   deal();
 }
@@ -82,7 +77,7 @@ function deal(){
   S.msg=R(S.turn)+' goes first this round.';
 }
 function calc(){
-  const t=P().map(total),why=[],raw=Z(),out=Z();
+  const t=P().map(total),why=[],raw=Z(),out=Z(),sent=Z(); // sent: sips each player caused for others
   for(const p of P()){
     const n=t[p],m=mated(p).find(o=>t[o]===21);
     if(n===21||m!==undefined){why[p]=n===21?'Hit 21':'Shares the 21 with '+R(m);continue}
@@ -99,7 +94,7 @@ function calc(){
     if(S.cheers[p]&&own){
       const o=S.cheers[p].to;
       if(blocked(o))why[o]+='. Dodged '+R(p)+"'s Cheers moite";
-      else{out[o]+=own;why[o]+='. Plus '+own+' from '+R(p)}
+      else{out[o]+=own;sent[p]+=own;why[o]+='. Plus '+own+' from '+R(p)}
     }
   }
   // every separate 21 adds sips for everyone who does not have a 21 themselves; one Auto 21 shared by mates is a single 21
@@ -107,9 +102,9 @@ function calc(){
   for(const p of P())if(t[p]===21)(hits[S.auto[p]?'card'+S.auto[p]:'hand'+p]||=[]).push(p);
   for(const who of Object.values(hits)){
     const by=S.auto[who[0]]?S.auto[who[0]]-1:who[0];
-    for(const p of P())if(t[p]!==21&&!mated(p).some(o=>t[o]===21)&&!blocked(p)){out[p]+=EXTRA;why[p]+='. Plus '+EXTRA+' from '+R(by)+"'s 21"}
+    for(const p of P())if(t[p]!==21&&!mated(p).some(o=>t[o]===21)&&!blocked(p)){out[p]+=EXTRA;sent[by]+=EXTRA;why[p]+='. Plus '+EXTRA+' from '+R(by)+"'s 21"}
   }
-  return{out,why,raw};
+  return{out,why,raw,sent};
 }
 const up=(k,p,n)=>S[k][p]=Math.max(S[k][p],n);
 const canPlay=p=>S.sp[p].length||healers(p)&&!healed(p);
@@ -121,7 +116,16 @@ function endTurn(){
   else if(anySp()){S.ph='last';S.msg='Last call for special cards.'}
   else settle();
 }
+// running totals for the awards
+const stat=(p,k,n=1)=>{S.st=S.st||P().map(()=>({}));S.st[p][k]=(S.st[p][k]||0)+n};
 function nextRound(){
+  for(const p of P()){
+    const t=total(p);
+    if(t===21)stat(p,'hits');
+    if(t>21){const o=t-21;if(o>((S.st&&S.st[p].bust)||0))stat(p,'bust',o-((S.st&&S.st[p].bust)||0))}
+    const j=S.hand[p].filter(isJoker).length;if(j)stat(p,'jokers',j);
+    if(S.r.sent&&S.r.sent[p])stat(p,'sent',S.r.sent[p]);
+  }
   for(const p of P()){
     S.sum[p]+=S.r.out[p];
     if(S.jok)S.jok[p].push(...S.hand[p].filter(isJoker));
@@ -131,13 +135,13 @@ function nextRound(){
     if(S.cheers[p]&&!--S.cheers[p].n)S.cheers[p]=0;
   }
   S.mates.forEach(m=>m.n--);S.mates=S.mates.filter(m=>m.n>0);if(S.death&&!--S.death.n)S.death=0;
-  deal();
+  if(lastRound()){S.ph='over';S.q=[];S.eye=-1}else deal();
 }
 function play(p,k){
   S.q.shift();S.sp[p]=S.sp[p].filter(x=>x!==k);
   const T=[p,...mated(p)],name=CARDS[k][0];
   S.msg=R(p)+' played '+name+'.';(S.log=S.log||[]).push(S.msg);
-  if(S.death){S.q.push({k:'shot',c:k,o:S.death.to,safe:!!(S.safe[S.death.to]||healed(S.death.to))});return}
+  if(S.death){if(!blocked(S.death.to))stat(S.death.to,'shots');S.q.push({k:'shot',c:k,o:S.death.to,safe:!!(S.safe[S.death.to]||healed(S.death.to))});return}
   if(k==='auto')T.forEach(t=>S.auto[t]=p+1); // whose card it was
   if(k==='safe')T.forEach(t=>up('safe',t,3));
   if(k==='boi'||k==='cheers')T.forEach(t=>aim(k,t));
@@ -153,7 +157,7 @@ function aim(c,p){two()?S.q.push(hitWith(c,p,1-p)):S.q.push({k:'pick',c,p})}
 function hitWith(c,p,o){
   if(c==='rock')return{k:'rock',p,o};
   if(c==='death')S.death={to:o,n:3};
-  if(c==='boi')S.saved[o]=1;
+  if(c==='boi'){S.saved[o]=1;stat(p,'saves')}
   if(c==='cheers')S.cheers[p]={to:o,n:5};
   if(c==='mates'){S.mates=S.mates.filter(m=>!((m.a===p&&m.b===o)||(m.a===o&&m.b===p)));S.mates.push({a:p,b:o,n:5})}
   return{k:'aimed',c,p,o};
@@ -183,5 +187,6 @@ const A={
   cure(){S.q=[{k:'cure',p:S.turn}]}, heal(){const p=S.q.shift().p;if(useHealer(p))S.q.push({k:'healed',p})},
   face(p){S.q=[{k:'animal',p:+p}]}, animal(a){const p=S.q.shift().p;setAnimal(p,+a)},
   menu(){S.q=[{k:'menu'}]}, tally(){S.q=[{k:'tally'}]},
-  reset(){S=fresh(S.names,P().map(lookOf));screen='setup'}
+  replay(){start()}, decks(n){S.decks=+n},
+  reset(){S=fresh(S.names,P().map(lookOf),S.decks);screen='setup'}
 };

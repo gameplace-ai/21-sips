@@ -20,7 +20,7 @@ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const resetReady=()=>S.rdy=P().map(p=>S.ph==='last'&&!canPlay(p)?1:0);
 const INFO=m=>m.k==='played'||m.k==='healed'||m.k==='aimed'||m.k==='shot'||(m.k==='coin'&&m.res)||(m.k==='curse'&&m.over);
 const RULES={
-  hit:p=>S.ph==='play'&&S.turn===p&&!S.q.length&&total(p)<21&&(A.hit(),1),
+  hit:p=>S.ph==='play'&&S.turn===p&&!S.q.length&&total(p)<21&&S.deck.length&&(A.hit(),1),
   stand:p=>S.ph==='play'&&S.turn===p&&!S.q.length&&(endTurn(),1),
   play:(p,k)=>(S.ph==='play'||S.ph==='last')&&!S.q.length&&S.sp[p].includes(k)&&(play(p,k),S.ph==='last'&&resetReady(),1),
   heal:p=>(S.ph==='play'||S.ph==='last')&&!S.q.length&&useHealer(p)&&(S.q.push({k:'healed',p}),S.ph==='last'&&resetReady(),1),
@@ -42,12 +42,13 @@ const RULES={
     if(S.ph==='play')return S.off[S.turn]&&(endTurn(),1);
     S.rdy=S.rdy.map(()=>1);return 1;
   },
-  deal(p){if(p||S.ph!=='lobby'||S.names.length<2)return;const o=S.off,n=S.nid;start();S.off=o;S.nid=n;S.notes=[];return 1},
-  reset(p){if(p)return;const o=S.off;S=lobby(S.names,S.nid,P().map(lookOf));S.off=o;return 1},
+  decks:(p,n)=>!p&&S.ph==='lobby'&&[1,2,3].includes(+n)&&(S.decks=+n,1),
+  deal(p){if(p||(S.ph!=='lobby'&&S.ph!=='over')||S.names.length<2)return;const o=S.off,n=S.nid;start();S.off=o;S.nid=n;S.notes=[];return 1},
+  reset(p){if(p)return;const o=S.off;const d=S.decks;S=lobby(S.names,S.nid,P().map(lookOf));S.decks=d;S.off=o;return 1},
   kick(p,x){x=+x;if(p||S.ph!=='lobby'||!(x>0)||!own(S.names,x))return;const c=NET.conns.get(NET.tokens[x]);if(c)c.send({t:'end',why:'You were removed from the game.'});dropSeat(x);return 1}
 };
 const curse=(p,f)=>{const m=S.q[0];return m&&m.k==='curse'&&!m.over&&m.p===p&&f(m)};
-const lobby=(names,nid,look)=>({v:3,ph:'lobby',names,look:look||[[0,0]],q:[],off:names.map(()=>0),rdy:names.map(()=>0),notes:[],nid:nid||0});
+const lobby=(names,nid,look)=>({v:3,ph:'lobby',decks:2,names,look:look||[[0,0]],q:[],off:names.map(()=>0),rdy:names.map(()=>0),notes:[],nid:nid||0});
 function dropSeat(x){S.look=P().map(lookOf);S.look.splice(x,1);S.names.splice(x,1);S.off.splice(x,1);S.rdy.splice(x,1);const [t]=NET.tokens.splice(x,1);NET.conns.delete(t)}
 function settleUp(){ // move the game on once nothing is waiting
   while(S.q.length&&INFO(S.q[0])){S.notes.push({id:++S.nid,m:S.q.shift()});S.notes=S.notes.slice(-8)}
@@ -251,6 +252,9 @@ function currentSheet(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
   const a=b.dataset.a,v=b.dataset.v;
+  wakeSound();
+  if(a==='sound'){muted=!muted;store('sips21mute',muted?1:0);sound('tick');return render()}
+  sound('tick');
   if(NET)netTap(a,v);else{A[a](v);render()}
   awake();
 });

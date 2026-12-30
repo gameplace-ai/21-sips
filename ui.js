@@ -8,26 +8,29 @@ const drunk=p=>{if(!S.sum)return 0;const n=S.sum[p]+(S.ph==='result'?S.r.out[p]:
 let announcing=0; // pop-ups everyone sees must not give away the hand of whoever is holding the phone
 function outfit(p){
   if(!S.hand||!S.sum||S.ph==='setup'||S.ph==='lobby')return{};
+  if(S.ph==='over'){const low=Math.min(...S.sum);return{hat:S.sum[p]===low&&S.sum.filter(x=>x===low).length===1?'crown':''}}
+  const pair=S.mates.findIndex(m=>m.a===p||m.b===p);
   const all=S.ph==='result',know=all||(!announcing&&viewer()===p),t=know?total(p):S.auto[p]?21:0;
   const j=new Set([...held(p),...(know?S.hand[p].filter(isJoker):[])]);
   const sips=P().map(i=>S.sum[i]+(all?S.r.out[i]:0)),low=Math.min(...sips);
   return{
-    hat:j.size>1?'hat2':j.has(52)?'hatr':j.has(53)?'hatb':Math.max(...sips)>=HALF&&sips[p]===low&&sips.filter(x=>x===low).length===1?'crown':'',
+    hat:j.size>1?'hat2':j.has(52)?'hatr':j.has(53)?'hatb':j.has(55)?'hatc':Math.max(...sips)>=HALF&&sips[p]===low&&sips.filter(x=>x===low).length===1?'crown':'',
     halo:kept(p)||healed(p)||(know&&healers(p)),
     eyes:t===21?'shades':t>21?'xx':'',
-    bubble:S.safe[p]||S.saved[p]||healed(p), cloud:S.dbl[p]||S.next[p], skull:S.death&&S.death.to===p};
+    bubble:S.safe[p]||S.saved[p]||healed(p), cloud:S.dbl[p]||S.next[p], skull:S.death&&S.death.to===p,
+    band:pair<0?'':'band'+pair%6, mug:S.cheers[p]||P().some(i=>S.cheers[i]&&S.cheers[i].to===p)};
 }
 function critter([a,n],c='',lv=0,d=0,o={}){
   const id=ANIMALS[a],at=id+(n?'-'+n:'');
   return `<span class="face ${c} ${['','','merry','woozy','woozy'][lv]} ${o.hat||o.halo?'tall':''}" style="--d:${d*-.7}s">${px(at)}${lv?px(id+'-blush',lv<2?'faint':''):''}`+
     (o.eyes==='xx'?px(at+'-lid')+px(id+'-xx'):o.eyes?px(id+'-shades'):(lv>3?px(at+'-wonky'):lv>1?px(at+'-droop'):'')+px(at+'-lid','lid'))+
-    (o.hat?px(o.hat,'acc hat'):'')+(o.halo?px('halo','acc halo'+(o.hat?' up':'')):'')+(o.bubble?px('bubble','acc bub'):'')+(o.cloud?px('cloud','acc cloud'):'')+(o.skull?px('death','acc skull'):'')+
+    (o.hat?px(o.hat,'acc hat'):'')+(o.halo?px('halo','acc halo'+(o.hat?' up':'')):'')+(o.bubble?px('bubble','acc bub'):'')+(o.cloud?px('cloud','acc cloud'):'')+(o.skull?px('death','acc skull'):'')+(o.band?px(o.band,'acc band'):'')+(o.mug?px('mug','acc mug'):'')+(o.angry?px(id+'-brows')+px('anger','acc anger'):'')+(o.love?px('heart','acc love'):'')+
     (lv>3?px('stars','acc stars'):'')+(lv>2?'<u></u><u></u>':'')+'</span>';
 }
-const face=(p,c)=>critter(lookOf(p),c,drunk(p),p,outfit(p));
+const face=(p,c,feel)=>critter(lookOf(p),c,drunk(p),p,{...outfit(p),...feel});
 const pickFace=p=>`<button class="fb" data-a="face" data-v="${p}" aria-label="Change ${N(p)}'s animal">${face(p)}</button>`;
 const SUIT=['spade','heart','diamond','club'],RANK=['A',2,3,4,5,6,7,8,9,10,'J','Q','K'];
-const JN={52:'red joker',53:'black joker',54:'healer'},JI={52:'jokerr',53:'jokerb',54:'healer'};
+const JN={52:'red joker',53:'black joker',55:'blue joker',54:'healer'},JI={52:'jokerr',53:'jokerb',55:'jokerc',54:'healer'};
 const card=(c,i=0)=>{if(c>51)return `<span class="card odd" style="--i:${i}" role="img" aria-label="${JN[c]}">${px(JI[c])}</span>`;const s=Math.floor(c/13);return `<span class="card ${s===1||s===2?'red':''}" style="--i:${i}"><b>${RANK[c%13]}</b>${px(SUIT[s])}</span>`};
 const BACK='<span class="card back"></span>';
 const amt=n=>{const d=Math.floor(n/FULL),l=n%FULL;return d?pl(d,'full drink')+(l?' + '+pl(l,'sip'):''):''};
@@ -61,11 +64,13 @@ const badge=e=>`<span class="badge ${e.bad?'bad':''}">${e.i==='x2'?'<b class="db
 const effectList=p=>effects(p).map(e=>`<li class="${e.bad?'bad':''}">${e.i==='x2'?'<b class="x2">x2</b>':px(e.i)}<span>${e.t}</span></li>`).join('');
 
 /* ---- start screens ---- */
+const RARE=n=>['','A shorter game. Hides a pair of red jokers and 1 healer.','Hides a pair of red jokers, a pair of black jokers and 2 healers.','Hides red, black and blue joker pairs, and 3 healers.'][n];
+const deckPick=()=>`<div class="panel decks"><h2>How many decks?</h2><div>${[1,2,3].map(n=>`<button data-a="decks" data-v="${n}" class="${(S.decks||2)===n?'go':'plain'}" aria-pressed="${(S.decks||2)===n}">${n}</button>`).join('')}</div><p>${RARE(S.decks||2)} The game ends when the cards run out.</p></div>`;
 const pub=n=>`<div class="pub px s-pub"><div class="bar">${[0,1,2,3,4,5].slice(0,n).map(i=>`<span class="regular">${critter([i,0],'',0,i)}${px('cheers')}</span>`).join('')}</div></div>`;
 function startScreen(){
   if(screen==='setup')return `<div class="set"><h1>One phone</h1><p>Put in everyone's names. Tap an animal to change it.</p>
     ${P().map(i=>`<div class="nm">${pickFace(i)}<input id="n${i}" aria-label="Player ${i+1} name" maxlength="14" autocomplete="off" value="${N(i)}">${two()?'':`<button data-a="rm" data-v="${i}" class="x" aria-label="Remove ${N(i)}">✕</button>`}</div>`).join('')}
-    ${S.names.length<6?btn('add','+ Add a player','plain'):''}${btn('start','Deal the cards','go big')}${btn('home','Back','link')}</div>`;
+    ${S.names.length<6?btn('add','+ Add a player','plain'):''}${deckPick()}${btn('start','Deal the cards','go big')}${btn('home','Back','link')}</div>`;
   if(screen==='multi')return `<div class="set"><h1>Multi phone</h1>${err?`<p class="err" role="alert">${esc(err)}</p>`:''}
     <label>Your name<input id="mname" maxlength="14" autocomplete="off" value="${esc(form.name)}"></label>
     <div class="panel"><h2>Got a code?</h2><input id="mcode" class="codein" aria-label="Game code" placeholder="BCDFG" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(form.code)}">${btn('join','Join the game',form.code?'go':'plain')}</div>
@@ -79,6 +84,7 @@ function lobbyScreen(){
   return `<div class="set"><p class="mid">Game code</p><div class="code">${esc(NET.code)}</div>${btn('invite',NET.copied?'Link copied':'Send the invite link',S.names.length<2&&host?'go':'plain')}
   ${NET.up?'':`<p class="err wait2" role="status">${linkStatus()}</p>`}
   ${ready?P().map(p=>`<div class="nm">${p===NET.me?pickFace(p):face(p,'inlist')}<b class="nmb">${N(p)}${p===NET.me?' (you)':''}${p===NET.me?'<br><small>Tap your animal to change it</small>':''}${S.off[p]?'<br><small>Lost connection</small>':''}</b>${host&&p?`<button data-a="kick" data-v="${p}" class="x" aria-label="Remove ${N(p)}">✕</button>`:''}</div>`).join(''):''}
+  ${!ready?'':host?deckPick():`<p class="mid">Playing with ${pl(S.decks||2,'deck')}</p>`}
   ${host?`<button data-a="deal" class="go big"${S.names.length<2?' disabled':''}>${S.names.length<2?'Waiting for a mate to join':'Deal the cards'}</button><p class="small">Up to 6 players. Keep this page open, because the game runs on your phone.</p>`:`${ready?`<p class="mid"><b>You are in! Waiting for ${N(0)} to deal.</b></p>`:''}`}${btn('leave',host?'Close this game':'Leave','link')}</div>`;
 }
 
@@ -99,16 +105,20 @@ function say(v){ // the one line that tells you what to do right now: [who, titl
     if(top>51&&t<21)return[v,top===54?'Healer!':'Joker!',top===54?'Keep it, and use it whenever you like. Hit or stand.':`${jokers(v).match?'It matches! That is a full drink':'That is half a drink'}. Hit or stand.`];
     if(t===21)return[v,'You hit 21!','Anyone without a 21 cops 3 extra. Tap Done.'];
     if(t>21)return[v,'Busted!',`You are ${t-21} over.${has?(healers(v)&&!healed(v)?' Your healer can save you.':' A special card might save you.'):' Tap Done.'}`];
+    if(!cardsLeft())return[v,'Deck is empty!','No more cards to take. Tap Stand.'];
     return[v,NET?'Your turn!':`Your turn, ${N(v)}!`,'Hit, or stand to stop.'];
   }
   if(!NET)return[S.turn,`Pass to ${N(S.turn)}`,'Everyone else, look away.'];
   return[S.turn,`${N(S.turn)}'s turn`,has?'You can still play a special card any time.':'Hang tight.'];
 }
+const HEAD=()=>`${btn('tally','Tally','tiny')}${btn('menu','Rules','tiny')}<button data-a="sound" class="tiny snd" aria-label="${muted?'Turn sound on':'Turn sound off'}">${px(muted?'sndoff':'sndon')}</button>`;
 function topHtml(v){
+  if(S.ph==='over')return `${NET&&!NET.up?`<div class="net" role="status">${linkStatus()}</div>`:''}<header><div class="rd"><b class="round">Game over</b></div>${HEAD()}</header>`;
   const [w,t,d]=say(v),at=S.ph==='play'?0:S.ph==='last'?1:2;
   return `${NET&&!NET.up?`<div class="net" role="status">${NET.slow?linkStatus():NET.role==='host'?'Reconnecting…':'Connecting to the game…'}</div>`:''}
-  <header><div class="rd"><b class="round">Round ${S.round}</b><span class="left ${cardsLeft()<=S.names.length*4?'low':''}"><span class="mb"></span>${pl(cardsLeft(),'card')} left</span></div>${btn('tally','Tally','tiny')}${btn('menu','Rules','tiny')}</header>
+  <header><div class="rd"><b class="round">Round ${S.round}</b><span class="left ${cardsLeft()<=S.names.length*4?'low':''}"><span class="mb"></span>${cardsLeft()}<span class="wd"> card${cardsLeft()===1?'':'s'}</span> left</span></div>${HEAD()}</header>
   <ol class="steps">${['Play','Last call','Drink'].map((x,i)=>`<li class="${i===at?'now':i<at?'done':''}">${x}</li>`).join('')}</ol>
+  ${lastRound()?`<div class="bellbar">${px('bell')}Last orders! Final round.${px('bell')}</div>`:''}
   <div class="say" aria-live="polite">${w>=0?face(w,'talk'):px('cheers','big')}<div><h2>${t}</h2><p>${d}</p></div></div>`;
 }
 const tile=p=>{
@@ -136,22 +146,42 @@ function resultHtml(enter){
     return `<div class="rowr ${NET&&p===NET.me?'you':''}" style="--i:${i}">${face(p,t===21?'win':n>=10?'ouch':'')}<div class="rt"><div class="rn"><b>${N(p)}</b><span class="t ${t>21?'over':t===21?'hit':''}">${t}</span></div><div class="hand sm">${S.hand[p].map(card).join('')}</div>
     <p>${w.join('<br>')}</p>${NET&&S.off[p]?'<p class="offl">Lost connection</p>':''}${amt(n)?`<p class="fd">${amt(n)}!</p>`:''}</div><div class="rs">${pint(n)}<b>${n}</b><span>${n===1?'sip':'sips'}</span></div></div>`}).join('')}</div>`;
 }
+/* ---- the end of the night ---- */
+const AWARDS=[
+  ['mug','Biggest Night','most sips',p=>S.sum[p],n=>amt(n)||pl(n,'sip')],
+  ['crown','Soberest in the Pub','fewest sips',p=>1e6-S.sum[p],n=>pl(1e6-n,'sip')],
+  ['auto','Card Shark','most 21s','hits',n=>`Hit 21 ${n>1?n+' times':'once'}`],
+  ['cloud','Biggest Bust','furthest over','bust',n=>`${n} over, on ${21+n}`],
+  ['boi','Best Mate','most saves','saves',n=>`Saved a mate ${n>1?n+' times':'once'}`],
+  ['anger','Troublemaker','sips caused','sent',n=>`Made others drink ${pl(n,'sip')}`],
+  ['jokerr','Joker Magnet','most jokers','jokers',n=>`Drew ${pl(n,'joker')}`],
+  ['death','Shot Machine','most shots','shots',n=>`Took ${pl(n,'shot')} on Death Runs`]];
+function overHtml(enter){
+  const won=AWARDS.map(([i,t,,k,say])=>{const v=P().map(p=>typeof k==='string'?(S.st&&S.st[p][k])||0:k(p)),top=Math.max(...v),w=P().filter(p=>v[p]===top);return top>0&&(w.length<S.names.length||S.names.length<3)?{i,t,w,d:say(top)}:0}).filter(Boolean);
+  return `<div class="over${enter?' enter':''}"><div class="ot">${px('trophy','huge')}<h1>What a night!</h1></div>
+  ${won.map((a,i)=>`<div class="rowr award" style="--i:${i}">${px(a.i,'ai')}<div class="rt"><h3>${a.t}</h3><b>${list(a.w.map(N))}</b><p>${a.d}</p></div><div class="aw">${a.w.slice(0,2).map(p=>face(p,'win')).join('')}</div></div>`).join('')}
+  <h2>Final tally</h2>${tallyList()}<p class="small">Shots and curse drinks are not in the sip count.</p></div>`;
+}
 function actHtml(v){
   const wait=t=>`<span class="wait">${t}</span>`,m=S.q[0];
+  if(NET&&S.ph==='over')return NET.role==='host'?btn('deal','Play again','go big')+btn('reset','Back to the lobby','plain'):wait(`Waiting for ${N(0)} to start another…`);
   if(!NET){
-    if(S.ph==='result')return btn('next','Next round','go big');
+    if(S.ph==='over')return btn('replay','Play again','go big')+btn('reset','Change players','plain');
+    if(S.ph==='result')return btn('next',lastRound()?'See the awards':'Next round','go big');
     if(S.ph==='last')return btn('settle','Flip the cards!','go big');
     if(v<0)return btn('peek',`I'm ${N(S.turn)}`,'go big');
   }
   if(NET&&m)return NET.role==='host'&&actors(m).every(p=>S.off[p])?btn('skip',`Skip ${N(actors(m)[0])}`,'go big'):wait('Hang on a sec…');
   if(S.ph==='play'){
-    if(v===S.turn){const t=total(v);return t>=21?btn('stand','Done','go big'):btn('hit','Hit','go big')+btn('stand','Stand','stop big')}
+    if(v===S.turn){const t=total(v);return t>=21?btn('stand','Done','go big'):`<button data-a="hit" class="go big"${cardsLeft()?'':' disabled'}>Hit</button>`+btn('stand','Stand','stop big')}
     return NET.role==='host'&&S.off[S.turn]?btn('skip',`${N(S.turn)} dropped out: stand for them`,'go'):wait(`Waiting for ${N(S.turn)}…`);
   }
   const last=S.ph==='last';
-  if(!S.rdy[v])return btn('ready',last?'Lock it in':'Next round','go big');
-  return wait(`Waiting for ${list(waitingOn().map(N))}…`)+(NET.role==='host'?btn('skip',last?'Flip now':'Deal now','plain'):'');
+  if(!S.rdy[v])return btn('ready',last?'Lock it in':lastRound()?'See the awards':'Next round','go big');
+  return wait(`Waiting for ${list(waitingOn().map(N))}…`)+(NET.role==='host'?btn('skip',last?'Flip now':lastRound()?'Go now':'Deal now','plain'):'');
 }
+
+const tallyList=()=>`<div class="tal">${P().map(i=>({i,s:S.sum[i]})).sort((a,b)=>b.s-a.s).map(({i,s})=>`<div>${face(i)}<b>${N(i)}</b><span><b class="num">${s}</b><small>${amt(s)||pl(FULL-s,'sip')+' to a full drink'}</small></span></div>`).join('')}</div>`;
 
 /* ---- pop-ups ---- */
 const head=(i,t)=>`<div class="hd">${i}<h2>${t}</h2></div>`;
@@ -168,9 +198,9 @@ function sheetFor(m){
   case'cure':return head(px('healer','pop'),'Use your healer?')+`<p>You get out of every punishment this round, including jokers and shots. Then it's gone.</p>${NET&&S.q.length?'<p class="warn">Hang on, someone is still choosing.</p>':''}<button data-a="heal" class="go big"${NET&&S.q.length?' disabled':''}>Use it</button>${btn('close','Keep it for later','link')}`;
   case'healed':return head(px('healer','pop'),'Healed!')+`<div class="duo">${face(p,'mid win')}</div><p><b>${N(p)}</b> used a healer. No punishments for them this round.</p>${btn('close','Got it','go big')}`;
   case'pick':{const q={boi:'who are you saving?',rock:'who are you taking on?',cheers:'who is drinking with you?',mates:'who is your mate?',death:'who is on the Death Run?'}[m.c];return head(ic,`${N(p)}, ${q}`)+`<p>${K[1]}</p><div class="who">${P().filter(o=>o!==p).map(o=>`<button class="plain" data-a="pick" data-v="${o}">${face(o)}<b>${N(o)}</b></button>`).join('')}</div>`}
-  case'aimed':{const o=m.o;return head(ic,K[0])+`<div class="duo">${face(p,'mid')}${px(m.c)}${face(o,'mid')}</div><p>${{death:`<b>${N(o)}</b> is on a Death Run. For 3 rounds, any special card anyone plays is a shot for them.`,boi:`<b>${N(p)}</b> saved <b>${N(o)}</b>. No punishment for ${N(o)} this round.`,cheers:`For 5 rounds, whenever <b>${N(p)}</b> cops a punishment, <b>${N(o)}</b> cops it too.`,mates:`<b>${N(p)}</b> and <b>${N(o)}</b> are mates for 5 rounds. Any special card or 21 one of them gets counts for both.`}[m.c]}</p>${btn('close','Got it','go big')}`}
-  case'shot':return head(px('death','pop'),'Death Run!')+`<p>${K[0]} turned into a shot.</p>${m.safe?`<p><b>${N(m.o)}</b> is safe, so nobody has to.</p>`:`<div class="duo">${face(m.o,'mid ouch')}</div><p><b>${N(m.o)}</b>, take a shot. Half a drink if you can't do shots.</p>`}${btn('close','Done','go big')}`;
-  case'rock':return head(px('rock','pop'),'Rock off!')+`<p>Rock, paper, scissors, face to face. The winner gets 3 safe rounds. The loser's next punishment is doubled.</p><p><b>Who won?</b></p><div class="who">${[p,m.o].map(i=>`<button class="plain" data-a="rock" data-v="${i}">${face(i)}<b>${N(i)}</b></button>`).join('')}</div>`;
+  case'aimed':{const o=m.o;return head(ic,K[0])+`<div class="duo do-${m.c}">${face(p,'mid',{boi:{love:1},mates:{love:1}}[m.c])}${px(m.c==='cheers'?'cheers':m.c==='mates'?'mates':m.c,'pop')}${face(o,'mid',{death:{angry:1},boi:{love:1},mates:{love:1}}[m.c])}</div><p>${{death:`<b>${N(o)}</b> is on a Death Run. For 3 rounds, any special card anyone plays is a shot for them.`,boi:`<b>${N(p)}</b> saved <b>${N(o)}</b>. No punishment for ${N(o)} this round.`,cheers:`For 5 rounds, whenever <b>${N(p)}</b> cops a punishment, <b>${N(o)}</b> cops it too.`,mates:`<b>${N(p)}</b> and <b>${N(o)}</b> are mates for 5 rounds. Any special card or 21 one of them gets counts for both.`}[m.c]}</p>${btn('close','Got it','go big')}`}
+  case'shot':return head(px('death','pop'),'Death Run!')+`<p>${K[0]} turned into a shot.</p>${m.safe?`<p><b>${N(m.o)}</b> is safe, so nobody has to.</p>`:`<div class="duo">${face(m.o,'mid ouch',{angry:1})}</div><p><b>${N(m.o)}</b>, take a shot. Half a drink if you can't do shots.</p>`}${btn('close','Done','go big')}`;
+  case'rock':return head(px('rock','pop'),'Rock off!')+`<p>Rock, paper, scissors, face to face. The winner gets 3 safe rounds. The loser's next punishment is doubled.</p><p><b>Who won?</b></p><div class="who">${[p,m.o].map(i=>`<button class="plain" data-a="rock" data-v="${i}">${face(i,'',{angry:1})}<b>${N(i)}</b></button>`).join('')}</div>`;
   case'coin':{const T=list(m.T.map(N));return m.res?head(px('coin','spin'),`${m.res}!`)+`<p><b>${T}</b>: ${m.res==='Heads'?'safe':'doubled'} for 3 rounds.</p>${btn('close','Carry on','go big')}`:head(px('coin','pop'),`${N((p+1)%S.names.length)}, flip the coin`)+`<ul class="fx"><li>${px('safe')}<span>Heads: ${T} safe for 3 rounds</span></li><li class="bad"><b class="x2">x2</b><span>Tails: ${T} doubled for 3 rounds</span></li></ul>${btn('flip','Flip it!','go big')}`}
   case'wild':{
     if(!NET&&S.eye!==p)return head(px('wild','pop'),`${N(p)}, your turn to pick`)+`<p>The wild card counts for you too. Take the phone first, because it shows your total.</p>${btn('wgo',`I'm ${N(p)}`,'go big')}`;
@@ -183,12 +213,12 @@ function sheetFor(m){
     const l=m.again?'Last chance':m.n?'Second half':'First half';
     if(m.end){const s=Math.max(0,Math.ceil((m.end-Date.now())/1000));return head(I,`${N(p)}: ${l.toLowerCase()}`)+`<div class="clock" id="tick">${s||'Time!'}</div>${btn('done','Finished it!','go big')}${btn('fail',"Didn't make it",'plain')}`}
     return head(I,m.again?l:'The full drink curse')+`<p>${N(p)}: ${m.again?'half a drink in 30 seconds for 3 safe rounds.':m.n?'one down. Take a breather, and start the second half when you are ready.':'finish half a drink in 30 seconds, twice, for 6 safe rounds.'}</p>${btn('time','Start the clock','go big')}${m.n||m.again?btn('fail','Give up','link'):btn('close','Skip it, no penalty','link')}`}
-  case'tally':return head(px('cheers','pop'),'Sips so far')+`<div class="tal">${P().map(i=>({i,s:S.sum[i]})).sort((a,b)=>b.s-a.s).map(({i,s})=>`<div>${face(i)}<b>${N(i)}</b><span><b class="num">${s}</b><small>${amt(s)||pl(FULL-s,'sip')+' to a full drink'}</small></span></div>`).join('')}</div><p class="small">Counts finished rounds. Shots and curse drinks are not included.</p>${btn('close','Keep playing','go big')}${!NET||NET.role==='host'?btn('reset',NET?'End game, back to the lobby':'End game and start over','link'):''}`;
-  case'menu':return head(px('auto','pop'),'How to play')+`<ol class="how"><li>Everyone gets 2 cards. Only you see yours.</li><li><b>Hit</b> to take a card, <b>Stand</b> to stop. Get as close to 21 as you can.</li><li>Play your 2 special cards whenever you like. They last the whole game.</li><li>Flip the cards and see who drinks.</li></ol>
+  case'tally':return head(px('cheers','pop'),'Sips so far')+`${tallyList()}<p class="small">Counts finished rounds. Shots and curse drinks are not included.</p>${btn('close','Keep playing','go big')}${!NET||NET.role==='host'?btn('reset',NET?'End game, back to the lobby':'End game and start over','link'):''}`;
+  case'menu':return head(px('auto','pop'),'How to play')+`<ol class="how"><li>Everyone gets 2 cards. Only you see yours.</li><li><b>Hit</b> to take a card, <b>Stand</b> to stop. Get as close to 21 as you can.</li><li>Play your 2 special cards whenever you like. They last the whole game.</li><li>Flip the cards and see who drinks.</li><li>Keep going until the cards run out, then see who won what.</li></ol>
     <h3>Who drinks</h3><table><tr><td>Under 21</td><td>1 sip</td></tr><tr><td>Over 21</td><td>2 sips for each point over</td></tr><tr><td>Exactly 21</td><td>None, and everyone without a 21 gets 3 extra</td></tr><tr><td>30 sips</td><td>A full drink</td></tr></table>
-    <h3>Rare cards</h3><p>Hidden in the deck, worth 0 towards 21, and they stick to whoever draws them.</p><ul class="fx rules"><li>${px('jokerr')}<span><b>Joker (2 red, 2 black)</b>Half a drink when you draw it. It stays with you all game, and if you draw its match, that's a full drink.</span></li><li>${px('healer')}<span><b>Healer (2)</b>Keep it until you need it. Use it to get out of every punishment for one round, then it's gone.</span></li></ul>
+    <h3>Rare cards</h3><p>Hidden in the deck, worth 0 towards 21, and they stick to whoever draws them.</p><ul class="fx rules"><li>${px('jokerr')}<span><b>Joker (a matching pair per deck)</b>Half a drink when you draw it. It stays with you all game, and if you draw its match, that's a full drink.</span></li><li>${px('healer')}<span><b>Healer (1 per deck)</b>Keep it until you need it. Use it to get out of every punishment for one round, then it's gone.</span></li></ul>
     <h3>Special cards</h3><ul class="fx rules">${Object.entries(CARDS).map(([k,c])=>`<li>${px(k)}<span><b>${c[0]}</b>${c[1]}</span></li>`).join('')}</ul>
-    <h3>What the animals show</h3><ul class="fx looks">${[[{hat:'hatr'},'Stuck with a joker'],[{halo:1},'Has a healer'],[{eyes:'shades'},'Got 21'],[{eyes:'xx'},'Busted'],[{bubble:1},'Safe from punishment'],[{cloud:1},'Doubled'],[{skull:1},'On a Death Run'],[{hat:'crown'},'Fewest sips so far']].map(([o,t],i)=>`<li>${critter([i%6,0],'',0,i,o)}<span>${t}</span></li>`).join('')}</ul><div class="stages">${[0,1,2,3,4].map(l=>`<span>${critter([0,0],'',l)}<small>${['0','10+','30+','60+','90+'][l]}</small></span>`).join('')}</div><p>The more sips you rack up, the worse your animal looks.</p>
+    <h3>What the animals show</h3><ul class="fx looks">${[[{hat:'hatr'},'Stuck with a joker'],[{halo:1},'Has a healer'],[{eyes:'shades'},'Got 21'],[{eyes:'xx'},'Busted'],[{bubble:1},'Safe from punishment'],[{cloud:1},'Doubled'],[{skull:1},'On a Death Run'],[{hat:'crown'},'Fewest sips so far'],[{band:'band0'},'Mates wear matching bands'],[{mug:1},'In a Cheers moite']].map(([o,t],i)=>`<li>${critter([i%6,0],'',0,i,o)}<span>${t}</span></li>`).join('')}</ul><div class="stages">${[0,1,2,3,4].map(l=>`<span>${critter([0,0],'',l)}<small>${['0','10+','30+','60+','90+'][l]}</small></span>`).join('')}</div><p>The more sips you rack up, the worse your animal looks.</p>
     <h3>Good to know</h3><p>Aces are 1 or 11. Jack, queen and king are 10. The round you play a card in counts as the first one. Safe beats doubled. Each 21 adds its own 3 sips, so two of them is 6. Safe players skip those and jokers, and doubling doesn't touch either.</p>${btn('close',S.ph==='setup'?'Close':'Back to the game','go big')}${NET?btn('leave',NET.role==='host'?'Close this game for everyone':'Leave this game','link'):''}`;
   }
 }
@@ -203,10 +233,10 @@ function render(){
   if(NET&&S.hand&&NET.me>=0&&!pre){const n=S.hand[NET.me].length;isNew=n>lastLen&&lastLen>1;lastLen=n}
   if(pre){put('#top','');put('#others','');put('#act','');put('#me',NET?lobbyScreen():startScreen());scene=''}
   else{
-    const v=viewer(),now=S.round+S.ph+(S.ph==='result'?'':v),enter=now!==scene;scene=now;
+    const v=viewer(),now=S.round+S.ph+(S.ph==='result'||S.ph==='over'?'':v),enter=now!==scene;scene=now;
     put('#top',topHtml(v));
-    put('#others',S.ph==='result'?'':othersHtml(v));
-    put('#me',S.ph==='result'?resultHtml(enter):meHtml(v,enter));
+    put('#others',S.ph==='result'||S.ph==='over'?'':othersHtml(v));
+    put('#me',S.ph==='over'?overHtml(enter):S.ph==='result'?resultHtml(enter):meHtml(v,enter));
     put('#act',actHtml(v));
     if(enter)window.scrollTo(0,0);
   }
@@ -216,6 +246,38 @@ function render(){
   const fresh=put('#over',m?`<div class="veil"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${sheet(m)}</div></div>`:'');
   $('#app').inert=!!m;
   if(m&&fresh)$('.sheet').focus({preventScroll:true});
+  noises(pre,m,fresh);
   if(m&&m.end)tick=setInterval(()=>{const s=Math.max(0,Math.ceil((m.end-Date.now())/1000)),e=$('#tick');if(e){e.textContent=s||'Time!';e.classList.toggle('low',s<=10)}if(!s)clearInterval(tick)},200);
   if(NET)remember();else{store(SAVE);store(KEY,S)}
+}
+
+/* ---- sound: little square-wave tunes, no files ----
+   Drawing a card always sounds the same, so nobody can hear that you busted. */
+let muted=!!load0('sips21mute'), ctx=null, was={};
+function load0(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 0}}
+function wakeSound(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch(e){}}
+const TUNES={ // [note in Hz, start, length, end note]
+  tick:[[520,0,.03]], card:[[300,0,.05,620]], special:[[440,0,.08],[554,.08,.08],[659,.16,.08],[880,.24,.16]],
+  chime:[[784,0,.1],[988,.1,.1],[1319,.2,.3]], clink:[[1760,0,.06],[2217,.05,.06],[1760,.22,.06],[2217,.27,.12]],
+  doom:[[220,0,.2],[208,.2,.2],[196,.4,.2],[147,.6,.5]], coin:[[988,0,.08],[1319,.08,.35]], thud:[[160,0,.12,60],[160,.2,.12,60],[160,.4,.2,50]],
+  flip:[[260,0,.05,520],[300,.08,.05,600],[340,.16,.05,680]], win:[[523,.3,.1],[659,.4,.1],[784,.5,.1],[1047,.6,.35]], bust:[[330,.3,.18,300],[294,.5,.18,262],[247,.7,.5,120]],
+  gulp:[[180,.3,.09,320],[180,.5,.09,320],[180,.7,.09,320]], bell:[[1568,0,.5],[1245,0,.5],[1568,.55,.5],[1245,.55,.5],[1568,1.1,.8],[1245,1.1,.8]],
+  finale:[[523,0,.12],[523,.14,.12],[523,.28,.12],[698,.42,.3],[587,.76,.12],[698,.9,.12],[880,1.04,.6]]};
+function sound(name){
+  if(muted||!ctx||ctx.state!=='running')return;
+  for(const [f,at,len,to] of TUNES[name]){
+    const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+at;
+    o.type=name==='bell'||name==='chime'?'triangle':'square';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);
+    g.gain.setValueAtTime(name==='tick'?.02:.05,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+len+.02);
+  }
+}
+function noises(pre,m,fresh){ // compare with the last thing drawn
+  const now=pre?{ph:''}:{ph:S.ph,cards:cardsLeft(),end:S.ph!=='over'&&lastRound()};
+  if(now.ph==='over'&&was.ph&&was.ph!=='over')sound('finale');
+  else if(now.ph==='result'&&was.ph&&was.ph!=='result'){const t=P().map(total);sound('flip');sound(t.includes(21)?'win':t.some(x=>x>21)?'bust':'gulp')}
+  else if(now.end&&was.ph&&!was.end)sound('bell');
+  else if(was.ph&&now.cards<was.cards)sound('card');
+  was=now;
+  if(m&&fresh){const s={played:'special',healed:'chime',shot:'doom',rock:'thud',aimed:{death:'doom',boi:'chime',mates:'chime',cheers:'clink'}[m.c],coin:m.res&&'coin'}[m.k];if(s)sound(s)}
 }
