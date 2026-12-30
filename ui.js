@@ -180,7 +180,7 @@ function actHtml(v){
   }
   if(NET&&m)return NET.role==='host'&&actors(m).every(p=>S.off[p])?btn('skip',`Skip ${N(actors(m)[0])}`,'go big'):wait('Hang on a sec…');
   if(S.ph==='play'){
-    if(v===S.turn){const t=total(v);return t>=21?btn('stand','Done','go big'):`<button data-a="hit" class="go big"${cardsLeft()?'':' disabled'}>Hit</button>`+btn('stand','Stand','stop big')}
+    if(v===S.turn){const t=total(v);return t>=21?btn('stand','Done','go big'):btn('ask','Stand','stop big')+`<button data-a="hit" class="go big"${cardsLeft()?'':' disabled'}>Hit</button>`}
     return NET.role==='host'&&S.off[S.turn]?btn('skip',`${N(S.turn)} dropped out: stand for them`,'go'):wait(`Waiting for ${N(S.turn)}…`);
   }
   const last=S.ph==='last';
@@ -203,6 +203,7 @@ function sheetFor(m){
   case'card':return head(ic,K[0])+`<p>${K[1]}</p>${S.death?`<p class="warn">Death Run is on, so this becomes a shot for ${S.death.to===p?'you':N(S.death.to)} instead.</p>`:''}${NET&&S.q.length?'<p class="warn">Hang on, someone is still choosing.</p>':''}<button data-a="play" data-v="${m.c}" class="go big"${NET&&S.q.length?' disabled':''}>Play it</button>${btn('close','Keep it for later','link')}`;
   case'who':{const f=effectList(p),s=S.sp[p].length,live=S.ph==='play'||S.ph==='last';return head(face(p,'mid'),N(p))+`<p>${pl(S.hand[p].length,'card')} in hand, ${pl(s,'special card')} left. ${amt(S.sum[p])||pl(S.sum[p],'sip')} so far.</p>${!NET&&live?`<p>Only ${N(p)} should be looking after this.</p>`:''}${f?`<ul class="fx">${f}</ul>`:''}${!NET&&live?btn('look',`I'm ${N(p)}, show my cards`,'go',p):''}${btn('close','Close','link')}`}
   case'animal':{const cur=lookOf(p);return head(face(p,'mid'),`${N(p)}, pick your animal`)+`<p>If someone already has it, you get it in a different colour.</p><div class="who three">${ANIMALS.map((_,a)=>`<button class="${a===cur[0]?'go':'plain'}" data-a="animal" data-v="${a}">${critter(a===cur[0]?cur:[a,coatFor(p,a)],'',0,a)}<b>${ANIMAL_NAMES[a]}</b></button>`).join('')}</div>${btn('close','Back','link')}`}
+  case'stand':return head(`<b class="onn">${total(p)}</b>`,`Stand on ${total(p)}?`)+`<p class="mid">You won't be able to take any more cards this round.</p>${btn('stand','Yes, stand','stop big')}${btn('close','Keep playing','link')}`;
   case'played':return head(ic,K[0])+`<p><b>${N(p)}</b> played it.</p><p>${m.c==='auto'?`${list(m.T.map(N))} ${m.T.length>1?'have':'has'} 21.`:`No punishments for ${list(m.T.map(N))} for 3 rounds.`}</p>${m.T.length>1?'<p class="warn">Mates Rates: it counts for both of them.</p>':''}${btn('close','Got it','go big')}`;
   case'cure':return head(px('healer','pop'),'Use your healer?')+`<p>You get out of every punishment this round, including jokers and shots. Then it's gone.</p>${NET&&S.q.length?'<p class="warn">Hang on, someone is still choosing.</p>':''}<button data-a="heal" class="go big"${NET&&S.q.length?' disabled':''}>Use it</button>${btn('close','Keep it for later','link')}`;
   case'healed':return head(px('healer','pop'),'Healed!')+`<div class="duo">${face(p,'mid win')}</div><p><b>${N(p)}</b> used a healer. No punishments for them this round.</p>${btn('close','Got it','go big')}`;
@@ -232,6 +233,14 @@ function sheetFor(m){
   }
 }
 
+/* ---- passing one phone around: covers the whole screen until the next player says it is them ---- */
+function handover(){
+  const p=S.turn,last=(S.log||[]).slice(-1)[0];
+  return `<div class="handover" role="dialog" aria-modal="true" tabindex="-1"><p class="hr">Round ${S.round}${lastRound()?', the final round':''}</p>
+    <div class="hm"><p>Pass the phone to</p><div class="spot">${face(p,'giant')}</div><h2>${N(p)}</h2><p class="hs">Everyone else, look away.</p>${last?`<p class="hl">${esc(last)}</p>`:''}</div>
+    ${btn('peek',`I'm ${N(p)}`,'go big')}</div>`;
+}
+
 /* ---- drawing ---- */
 const drawn={};
 const put=(id,html)=>{const k=html.replaceAll(' enter','').replaceAll(' new','').replaceAll(' shake','').replace(/<div class="confetti">.*?<\/div>/s,'');if(drawn[id]===k)return;drawn[id]=k;$(id).innerHTML=html;return 1};
@@ -252,8 +261,10 @@ function render(){
   document.body.className='ph-'+(pre?'start':S.ph);
   isNew=0;
   const m=currentSheet();
-  const fresh=put('#over',m?`<div class="veil"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${sheet(m)}</div></div>`:'');
-  $('#app').inert=!!m;
+  const pass=!NET&&!m&&S.ph==='play'&&viewer()<0;
+  const fresh=put('#over',pass?handover():m?`<div class="veil"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${sheet(m)}</div></div>`:'');
+  $('#app').inert=!!m||pass;
+  if(pass&&fresh)$('.handover').focus({preventScroll:true});
   if(m&&fresh)$('.sheet').focus({preventScroll:true});
   noises(pre,m,fresh);
   if(m&&m.end)tick=setInterval(()=>{const s=Math.max(0,Math.ceil((m.end-Date.now())/1000)),e=$('#tick');if(e){e.textContent=s||'Time!';e.classList.toggle('low',s<=10)}if(!s)clearInterval(tick)},200);

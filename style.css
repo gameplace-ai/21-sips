@@ -236,7 +236,7 @@ table{border-collapse:separate;border-spacing:0;background:#fff;border-radius:16
 .over>h2{margin-top:8px;font-size:26px}
 
 /* big moments */
-#splash{position:fixed;inset:0;z-index:4;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+#splash{position:fixed;inset:0;z-index:6;pointer-events:none;display:grid;place-items:center;overflow:hidden}
 #splash div{width:110%;padding:14px 0 18px;text-align:center;background:linear-gradient(90deg,transparent,#ffb520 20% 80%,transparent);color:#fff;transform:rotate(-4deg);opacity:0;animation:sweep 1.150s var(--ease)}
 #splash .red{background:linear-gradient(90deg,transparent,#d92f40 20% 80%,transparent)}#splash .blue{background:linear-gradient(90deg,transparent,#2f7fd6 20% 80%,transparent)}
 #splash b{font:400 clamp(44px,14vw,72px)/1 var(--big);text-shadow:0 4px 0 #0008}
@@ -251,3 +251,14 @@ table{border-collapse:separate;border-spacing:0;background:#fff;border-radius:16
 .fan{display:flex;justify-content:center;height:92px}.fan .card{width:60px;height:85px;margin:0 -12px;transform-origin:50% 120%}
 .fan .card:nth-child(1){transform:rotate(-14deg)}.fan .card:nth-child(3){transform:rotate(14deg)}.fan .card:nth-child(2){z-index:1;animation:hop 1.4s ease-in-out infinite}
 @keyframes invite{50%{transform:scale(1.035)}}
+/* passing the phone */
+.handover{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 18px max(20px,env(safe-area-inset-bottom));text-align:center;overflow:auto;background:radial-gradient(75% 46% at 50% 40%,#3fa3a4,#17545f 55%,#0b2a34);animation:slidein .38s var(--ease)}
+.handover:focus{outline:0}.hr{opacity:.85}
+.hm{flex:1;display:grid;align-content:center;justify-items:center;gap:8px;width:100%}.hm>p:first-child{font:400 28px/1.1 var(--big)}
+.hm h2{font-size:clamp(46px,15vw,76px);line-height:1;text-shadow:0 4px 0 #0007;overflow-wrap:anywhere}
+.spot{display:grid;place-items:center;width:270px;height:236px;background:radial-gradient(closest-side,#ffe39a99,#ffc53133 60%,transparent)}
+.face.giant{width:160px;height:160px;animation:hop 1.2s ease-in-out infinite}.giant.tall{margin-top:100px}.spot:has(.tall){height:290px}
+.hs{font-size:19px}.hl{background:#04161d80;border-radius:14px;padding:8px 16px;margin-top:6px}
+.handover>.go{width:100%;max-width:560px;min-height:76px;font-size:30px;flex:none}
+@keyframes slidein{from{transform:translateX(100%)}}
+.onn{font:400 84px/1 var(--big);color:#c22537}

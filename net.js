@@ -195,7 +195,7 @@ document.addEventListener('visibilitychange',()=>{
 const inviteLink=()=>location.href.split('#')[0]+'#'+NET.code;
 const LOCAL={ // taps that never leave this phone
   face(){if(S.ph==='lobby')L={k:'animal',p:NET.me}},
-  cure(){L={k:'cure',p:NET.me}},
+  ask(){L={k:'stand',p:NET.me}}, cure(){L={k:'cure',p:NET.me}},
   card(c){L={k:'card',p:NET.me,c}}, who(p){L={k:'who',p:+p}}, menu(){L={k:'menu'}}, tally(){L={k:'tally'}},
   invite(){
     const url=inviteLink(),n=NET;
@@ -215,7 +215,7 @@ function netTap(a,v){
     if(note){seen=note.id;return render()}
     if(L){L=null;return render()}
   }
-  if(a==='reset'||a==='play'||a==='animal'||a==='heal')L=null;
+  if(a==='reset'||a==='play'||a==='animal'||a==='heal'||a==='stand')L=null;
   if(a==='animal')store('sips21animal',+v);
   if(NET.role==='host')return referee(0,a,v),render();
   if(busy&&Date.now()-busy<1500)return;
@@ -243,6 +243,7 @@ function currentSheet(){
   if(!NET)return S.q[0];
   if(S.ph==='setup'||S.ph==='lobby')return L=L&&L.k==='animal'&&S.ph==='lobby'?L:null;
   if(L&&L.k==='animal')L=null;
+  if(L&&L.k==='stand'&&(S.ph!=='play'||S.turn!==NET.me||S.q.length))L=null;
   if(L&&L.k==='cure'&&(!(S.ph==='play'||S.ph==='last')||!healers(NET.me)||healed(NET.me)))L=null;
   const n=nextNote();if(n)return n.m;
   if(S.q[0]&&actors(S.q[0]).includes(NET.me))return S.q[0];

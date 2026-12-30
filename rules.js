@@ -168,7 +168,7 @@ const A={
   add(){if(S.names.length>=6)return;const a=spareAnimal(),l=P().map(lookOf);S.names.push('Player '+(S.names.length+1));S.look=[...l,[a,0]]}, rm(i){S.look=P().map(lookOf);S.look.splice(i,1);S.names.splice(i,1);S.names=S.names.map((x,j)=>/^Player \d$/.test(x)?'Player '+(j+1):x)},
   pick(o){const m=S.q[0];S.q[0]=hitWith(m.c,m.p,+o)},
   hit(){isNew=1;draw(S.turn);const t=total(S.turn);S.msg=t>21?'You are over by '+(t-21)+'.':t===21?'You hit 21!':'You are on '+t+'.'},
-  stand:endTurn, settle, next:nextRound,
+  ask(){S.q=[{k:'stand',p:S.turn}]}, stand(){S.q=[];endTurn()}, settle, next:nextRound,
   peek(){S.eye=S.turn;S.msg='You are on '+total(S.turn)+'.'},
   look(p){S.eye=+p;S.q=[{k:'mine',p:+p}]}, show(){S.q[0].k='mine';S.eye=S.q[0].p}, wgo(){S.eye=S.q[0].p}, close(){S.q.shift()},
   play(k){play(S.q[0].p,k)},
