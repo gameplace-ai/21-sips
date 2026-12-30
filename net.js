@@ -33,7 +33,7 @@ const RULES={
   done:p=>curse(p,m=>m.end)&&(A.done(),1),
   fail:p=>curse(p,m=>!m.fail)&&(A.fail(),1),
   again:p=>curse(p,m=>m.fail)&&(A.again(),1),
-  close:p=>curse(p,m=>m.fail||(!m.n&&!m.end&&!m.again))&&(S.q.shift(),1),
+  close:p=>curse(p,m=>m.fail)&&(S.q.shift(),1),
   animal:(p,a)=>S.ph==='lobby'&&ANIMALS[+a]&&(setAnimal(p,+a),1),
   // host only
   skip(p){
