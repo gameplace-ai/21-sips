@@ -45,8 +45,9 @@ const RULES={
     S.rdy=S.rdy.map(()=>1);return 1;
   },
   decks:(p,n)=>!p&&S.ph==='lobby'&&[1,2,3].includes(+n)&&(S.decks=+n,1),
+  five:p=>!p&&S.ph==='lobby'&&(A.five(),1),
   deal(p){if(p||(S.ph!=='lobby'&&S.ph!=='over')||S.names.length<2)return;const o=S.off,n=S.nid;start();S.off=o;S.nid=n;S.notes=[];return 1},
-  reset(p){if(p)return;const o=S.off;const d=S.decks;S=lobby(S.names,S.nid,P().map(lookOf));S.decks=d;S.off=o;return 1},
+  reset(p){if(p)return;const o=S.off;const d=S.decks,f=S.five;S=lobby(S.names,S.nid,P().map(lookOf));S.decks=d;S.five=f;S.off=o;return 1},
   kick(p,x){x=+x;if(p||S.ph!=='lobby'||!(x>0)||!own(S.names,x))return;const c=NET.conns.get(NET.tokens[x]);if(c)c.send({t:'end',why:'You were removed from the game.'});dropSeat(x);return 1}
 };
 const curse=(p,f)=>{const m=S.q[0];return m&&m.k==='curse'&&!m.over&&m.p===p&&f(m)};

@@ -21,7 +21,7 @@ const isJoker=c=>PAIRS.includes(c), HALF=15; // a joker is half a drink
 const cardsLeft=()=>S.deck?S.deck.length:S.left||0;
 const FULL=30; // sips in a full drink
 const EXTRA=3; // sips each 21 adds for everyone else
-const fresh=(n,look,decks)=>({v:2,ph:'setup',decks:decks||2,names:n||['Player 1','Player 2'],look:look||[[0,0],[1,0]],q:[]});
+const fresh=(n,look,decks,five)=>({v:2,ph:'setup',decks:decks||2,five:five?1:0,names:n||['Player 1','Player 2'],look:look||[[0,0],[1,0]],q:[]});
 let S=fresh(), tick, isNew=0, screen='home';
 let NET=null; // multi phone: {role,code,me,token,name,...}, null when sharing one phone
 const P=()=>S.names.map((_,i)=>i), Z=()=>S.names.map(()=>0), two=()=>S.names.length===2;
@@ -50,7 +50,10 @@ function useHealer(p){
   if(kept(p))S.heal[p]--;else S.hand[p].splice(S.hand[p].indexOf(54),1);
   (S.cure=S.cure||Z())[p]=1;(S.log=S.log||[]).push(R(p)+' used a healer.');return 1;
 }
-const blocked=p=>S.safe[p]||S.saved[p]||healed(p);
+// house rule, off unless switched on: 5 cards that count towards 21 without busting works like a healer. Jokers and healers don't count
+const FIVE=5,nums=p=>S.hand[p].filter(c=>c<52).length;
+const five=p=>!!S.five&&nums(p)>=FIVE&&total(p)<=21;
+const blocked=p=>S.safe[p]||S.saved[p]||healed(p)||five(p);
 // half a drink for each joker, or a full one if it matches a joker you already have
 function jokers(p){const h=[...held(p)];let sips=0,match=0,n=0;for(const c of S.hand[p])if(isJoker(c)){n++;if(h.includes(c)){sips+=HALF*2;match++}else sips+=HALF;h.push(c)}return{sips,match,n}}
 const draw=p=>{if(S.deck.length){const c=S.deck.pop();S.hand[p].push(c);if(c>51)S.rare=(S.rare||0)+1}}; // rare: jokers and healers drawn this round, for the Death Run
@@ -86,6 +89,7 @@ function calc(){
     if(healed(p)){raw[p]=0;why[p]+=', but healed'}
     else if(S.safe[p]){raw[p]=0;why[p]+=', but safe'}
     else if(S.saved[p]){raw[p]=0;why[p]+=', but saved by a mate'}
+    else if(five(p)){raw[p]=0;why[p]+=', but saved by '+nums(p)+' cards'}
     else if(S.dbl[p]||S.next[p]){raw[p]*=2;why[p]+=', doubled'}
   }
   for(const p of P()){
@@ -193,6 +197,6 @@ const A={
   cure(){S.q=[{k:'cure',p:S.turn}]}, heal(){const p=S.q.shift().p;if(useHealer(p))S.q.push({k:'healed',p})},
   face(p){S.q=[{k:'animal',p:+p}]}, animal(a){const p=S.q.shift().p;setAnimal(p,+a)},
   menu(){S.q=[{k:'menu'}]}, tally(){S.q=[{k:'tally'}]},
-  replay(){start()}, decks(n){S.decks=+n},
-  reset(){S=fresh(S.names,P().map(lookOf),S.decks);screen='setup'}
+  replay(){start()}, decks(n){S.decks=+n}, five(){S.five=S.five?0:1},
+  reset(){S=fresh(S.names,P().map(lookOf),S.decks,S.five);screen='setup'}
 };
