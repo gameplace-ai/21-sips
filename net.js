@@ -110,6 +110,14 @@ function remember(){
   store(SAVE,{role:NET.role,code:NET.code,token:NET.token,name:NET.name,tokens:NET.tokens,at:Date.now(),s:NET.role==='host'?S:undefined});
 }
 function setUp(v){if(NET.up!==v){NET.up=v;render()}}
+// step: 0 reaching the code service, 1 found it and linking the phones. slow: has taken a while
+const step=(n,v)=>{if(NET===n){n.step=v;render()}};
+setInterval(()=>{if(NET&&!NET.up){if(!NET.since)NET.since=Date.now();const s=Date.now()-NET.since>12000;if(s!==!!NET.slow){NET.slow=s;render()}}else if(NET){NET.since=0;NET.slow=false}},1000);
+function linkStatus(){
+  if(NET.role==='host')return NET.slow?"Can't set up the game code. Check this phone's internet. Still trying…":'Setting up your game…';
+  if(!NET.slow)return NET.step?'Found the game. Joining…':'Looking for the game…';
+  return NET.step?"Found the code service, but the phones can't link up. Try putting both on the same WiFi, or both on mobile data. Still trying…":"Can't reach the code service. Check this phone's internet. Still trying…";
+}
 async function hostOpen(){
   const n=NET;
   try{await getLib()}catch(e){return later(hostOpen,3000)}
@@ -129,11 +137,12 @@ async function guestOpen(){
   try{await getLib()}catch(e){n.retry=setTimeout(()=>NET===n&&guestOpen(),3000);return}
   if(NET!==n)return;
   if(n.peer)n.peer.destroy();
-  setUp(0);
+  setUp(0);n.step=0;
   const pr=n.peer=new Peer(opts());n.beat=Date.now();
   const again=()=>{if(NET===n&&n.peer===pr){setUp(0);clearTimeout(n.retry);n.retry=setTimeout(()=>NET===n&&guestOpen(),2000)}};
   pr.on('open',()=>{
     if(NET!==n||n.peer!==pr)return;
+    step(n,1);
     const c=n.conn=pr.connect(PRE+n.code,{reliable:true});
     c.on('open',()=>c.send({t:'join',name:n.name,token:n.token}));
     c.on('data',d=>NET===n&&n.peer===pr&&guestHear(d));

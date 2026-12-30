@@ -182,3 +182,4 @@ header{padding:4px 14px}
 .n4~.log,.n5~.log,.n6~.log{display:none}
 .n4,.n5,.n6{margin-bottom:-2px}
 .mine{gap:9px;padding-top:10px}
+.wait2{background:var(--sun);color:var(--k);text-align:center}

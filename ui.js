@@ -49,8 +49,9 @@ function startScreen(){
 function lobbyScreen(){
   const host=NET.role==='host',ready=S.ph==='lobby';
   return `<div class="set"><p class="mid">Game code</p><div class="code">${esc(NET.code)}</div>${btn('invite',NET.copied?'Link copied':'Send the invite link',S.names.length<2&&host?'go':'plain')}
+  ${NET.up?'':`<p class="err wait2" role="status">${linkStatus()}</p>`}
   ${ready?P().map(p=>`<div class="nm">${face(p)}<b class="nmb">${N(p)}${p===NET.me?' (you)':''}${S.off[p]?'<br><small>Lost connection</small>':''}</b>${host&&p?`<button data-a="kick" data-v="${p}" class="x" aria-label="Remove ${N(p)}">✕</button>`:''}</div>`).join(''):''}
-  ${host?`<button data-a="deal" class="go big"${S.names.length<2?' disabled':''}>${S.names.length<2?'Waiting for a mate to join':'Deal the cards'}</button><p class="small">Up to 6 players. Keep this page open, because the game runs on your phone.</p>`:`<p class="mid"><b>${ready?'You are in! Waiting for '+N(0)+' to deal.':'Joining…'}</b></p>`}${btn('leave',host?'Close this game':'Leave','link')}</div>`;
+  ${host?`<button data-a="deal" class="go big"${S.names.length<2?' disabled':''}>${S.names.length<2?'Waiting for a mate to join':'Deal the cards'}</button><p class="small">Up to 6 players. Keep this page open, because the game runs on your phone.</p>`:`${ready?`<p class="mid"><b>You are in! Waiting for ${N(0)} to deal.</b></p>`:''}`}${btn('leave',host?'Close this game':'Leave','link')}</div>`;
 }
 
 /* ---- the table ---- */
@@ -76,7 +77,7 @@ function say(v){ // the one line that tells you what to do right now: [who, titl
 }
 function topHtml(v){
   const [w,t,d]=say(v),at=S.ph==='play'?0:S.ph==='last'?1:2;
-  return `${NET&&!NET.up?`<div class="net" role="status">${NET.role==='host'?'Reconnecting…':'Connecting to the game…'}</div>`:''}
+  return `${NET&&!NET.up?`<div class="net" role="status">${NET.slow?linkStatus():NET.role==='host'?'Reconnecting…':'Connecting to the game…'}</div>`:''}
   <header><b class="round">Round ${S.round}</b>${btn('tally','Tally','tiny')}${btn('menu','Rules','tiny')}</header>
   <ol class="steps">${['Play','Last call','Drink'].map((x,i)=>`<li class="${i===at?'now':i<at?'done':''}">${x}</li>`).join('')}</ol>
   <div class="say" aria-live="polite">${w>=0?face(w,'talk'):px('cheers','big')}<div><h2>${t}</h2><p>${d}</p></div></div>`;
