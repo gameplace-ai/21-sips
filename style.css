@@ -188,3 +188,23 @@ header{padding:4px 14px}
 .who button.go{background:var(--sun)}
 .card.odd{justify-content:center;background:#fff1b8}.card.odd .px{width:48px;height:48px;align-self:center}.hand.sm .card.odd .px{width:28px;height:28px}
 .spc.heal{background:#fff;--s:#d9cfc0}
+.rd{flex:1;display:grid;gap:3px}.left{display:flex;align-items:center;gap:6px;font-size:20px;line-height:1}.left .mb{width:11px;height:15px;margin-left:2px}
+.left.low{color:var(--sun);animation:hop 1s steps(2) infinite}
+@media(max-width:345px){button.tiny{padding:4px 8px}.left{font-size:18px}}
+/* things the animals wear: sizes follow the face */
+.face .faint{opacity:.5}
+.face .acc{inset:auto;width:100%;height:auto}
+.face .hat{top:-22%;left:0;aspect-ratio:16/7}.face .s-crown{aspect-ratio:16/6;top:-20%}
+.face .halo{aspect-ratio:16/5;top:-30%;left:0;animation:float 1.6s steps(2) infinite}.face .halo.up{top:-58%}
+.face .bub{inset:-14%;width:128%;height:128%;animation:float 2.2s steps(2) infinite}
+.face .cloud{width:58%;aspect-ratio:16/12;right:-24%;top:-20%;animation:float 1s steps(2) infinite}
+.face .skull{width:46%;aspect-ratio:1;left:-20%;bottom:-8%;animation:float 1.2s steps(2) infinite}
+.face .stars{aspect-ratio:16/4;top:-12%;animation:orbit 1s steps(2) infinite}
+.face u{position:absolute;right:12%;top:40%;width:9%;height:9%;background:#fff;outline:1px solid var(--k);animation:hic 2.1s steps(9) infinite}
+.face u+u{right:0;animation-delay:1s;width:7%;height:7%}
+@keyframes float{50%{transform:translateY(-8%)}}
+@keyframes orbit{50%{transform:scaleX(-1)}}
+@keyframes hic{0%{transform:none;opacity:1}70%{opacity:1}100%{transform:translateY(-650%);opacity:0}}
+.tall{margin-top:.5em}.tile .tall{margin-top:9px}.mid.tall,.large.tall{margin-top:36px}
+.looks{grid-template-columns:repeat(2,minmax(0,1fr))}.looks li{padding:14px 9px 8px;gap:16px}.looks .face{width:40px;height:40px;margin-left:6px}
+.stages{display:flex;justify-content:space-between;background:#fff;padding:14px 8px 6px}.stages span{display:grid;justify-items:center}.stages .face{display:block}

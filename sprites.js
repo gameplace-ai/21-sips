@@ -22,6 +22,14 @@ ykrk...k
 ...kwrrr
 ....kkkk
 ........`;
+const HAT=`
+.yk.....
+ykrk...k
+.krrk.kr
+.krrrkrr
+..krrrrr
+..kyyyyy
+..kkkkkk`;
 const ART={
 koala:[{g:'#8d9aa8',l:'#c9d2da',p:'#f2a7b5',n:'#2b2530',q:'#8d9aa8'},`
 ........
@@ -331,6 +339,64 @@ kwwwwwrr
 kwwwwwww
 .kkkkkkk
 ........`],
+hatr:[{r:'#d6283b',y:'#ffc93c'},HAT],
+hatb:[{r:'#5a5170',y:'#ffc93c'},HAT],
+hat2:[{r:'#d6283b',b:'#5a5170',y:'#ffc93c'},`
+.yk..........ky.
+ykrk...kk...kbky
+.krrk.krbk.kbbk.
+.krrrkrrbbkbbbk.
+..krrrrrbbbbbk..
+..kyyyyyyyyyyk..
+..kkkkkkkkkkkk..`],
+halo:[{y:'#ffe27a',w:'#fff'},`
+...kkkkk
+..kywwyy
+..kykkkk
+..kyyyyy
+...kkkkk`],
+crown:[{y:'#ffc93c',r:'#d6283b'},`
+..k....k
+..kyk.ky
+..kyykyy
+..kyyyyy
+..kyryyr
+..kkkkkk`],
+cloud:[{g:'#6d7685',y:'#ffc93c'},`
+.....kkkk.......
+...kkggggkkk....
+..kgggggggggkk..
+.kgggggggggggk..
+.kgggggggggggk..
+..kkkkkkkkkkk...
+......kyyk......
+.....kyyk.......
+....kyyyyk......
+......kyk.......
+.....kyk........
+.....kk.........`],
+bubble:[{l:'#8cc4ff',w:'#fff'},`
+.....lll
+...ll...
+..l.....
+.l..ww..
+.l.w....
+l..w....
+l.......
+l.......
+l.......
+l.......
+l.......
+.l......
+.l......
+..l.....
+...ll...
+.....lll`],
+stars:[{y:'#ffc93c'},`
+.k..............
+kyk....k......k.
+.k....kyk....kyk
+.......k......k.`],
 spade:[{},`
 ...k
 ..kk
@@ -406,9 +472,22 @@ const pixels=(rows,pal)=>{
         const own={...pal},at=id+(n?'-'+n:'');
         if(coat)for(const k of FUR[id])own[k]=dye(pal[k],coat,pal[FUR[id][0]]);
         if(n)add(at,own);
-        add(at+'-blink',{...own,e:own.q});       // eyes shut
-        add(at+'-tipsy',{...own,q:'#ff6f86'});   // rosy cheeks
+        const lid=keep=>rows.map((r,y)=>[...r].map((k,x)=>k==='e'&&keep(y,x)?'q':'.').join(''));
+        const eye=rows.findIndex(r=>r.includes('e'));
+        const put=(name,rs)=>css+=`.s-${at}-${name}{background-image:url(${pixels(rs,own)})}`;
+        put('lid',lid(()=>1));               // blinking
+        put('droop',lid(y=>y===eye));        // heavy eyelids
+        put('wonky',lid((y,x)=>x<8||y===eye)); // one eye gone
       });
+      // drawn once per animal, lined up with its own eyes and cheeks
+      const eye=rows.findIndex(r=>r.includes('e')),l=rows[eye].indexOf('e'),R=15-l,blank=()=>rows.map(()=>Array(16).fill('.'));
+      const only=(name,g,p)=>css+=`.s-${id}-${name}{background-image:url(${pixels(g.map(r=>r.join('')),p)})}`;
+      only('blush',rows.map(r=>[...r].map(k=>k==='q'?'q':'.')),{q:'#ff5c78'});
+      const sh=blank();for(let x=l-2;x<=R+2;x++)if(x>=0&&x<16)sh[eye][x]='k';
+      for(const c of [l,R])for(let y=eye;y<eye+3;y++)for(let x=c-1;x<=c+1;x++)sh[y][x]='k';
+      sh[eye+1][l]=sh[eye+1][R]='w';only('shades',sh,{w:'#8cc4ff'});
+      const xx=blank();for(const c of [l,R])for(const [y,x] of [[-1,-1],[-1,1],[0,0],[1,-1],[1,1]])xx[eye+y][c+x]='k';
+      only('xx',xx,{});
     }
   }
   // the pub behind the start screen

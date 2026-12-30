@@ -65,7 +65,7 @@ function referee(p,a,v){
 }
 function viewFor(p){ // what player p is allowed to know
   const o={...S};
-  delete o.deck;delete o.msg;delete o.eye;
+  o.left=S.deck?S.deck.length:0;delete o.deck;delete o.msg;delete o.eye;
   if(S.ph!=='lobby'){
     o.sp=S.sp.map((h,i)=>i===p?h:h.map(()=>0));
     if(S.ph!=='result'){o.hand=S.hand.map((h,i)=>i===p?h:h.map(()=>0));o.adj=S.adj.map((x,i)=>i===p?x:0)}

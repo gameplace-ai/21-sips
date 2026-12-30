@@ -14,13 +14,17 @@ death:['Death Run','Pick someone. For 3 rounds, any special card anyone plays tu
 curse:['The full drink curse','Finish half a drink in 30 seconds, twice, for 6 safe rounds. Fail and you are doubled for 3, with one more chance.']};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 // two decks, plus 2 red jokers (52), 2 black jokers (53) and 2 healers (54). These six are worth 0.
-// Jokers and healers stay with whoever drew them, so a reshuffle leaves out the ones players are holding.
+// Jokers and healers stay with whoever drew them, so a reshuffle leaves out those,
+// along with whatever is still in people's hands.
 const deck=()=>{
   const rare=[52,52,53,53,54,54],out=S.hand?P().flatMap(p=>[...held(p),...Array(kept(p)).fill(54),...S.hand[p].filter(c=>c>51)]):[];
   for(const c of out){const i=rare.indexOf(c);if(i>=0)rare.splice(i,1)}
-  return shuf([...Array(104).keys()].map(i=>i%52).concat(rare));
+  const all=[...Array(104).keys()].map(i=>i%52);
+  if(S.hand)for(const c of S.hand.flat()){const i=c<52?all.indexOf(c):-1;if(i>=0)all.splice(i,1)}
+  return shuf(all.concat(rare));
 };
 const isJoker=c=>c===52||c===53, HALF=15; // a joker is half a drink
+const cardsLeft=()=>S.deck?S.deck.length:S.left||0;
 const FULL=30; // sips in a full drink
 const EXTRA=3; // sips each 21 adds for everyone else
 const fresh=(n,look)=>({v:2,ph:'setup',names:n||['Player 1','Player 2'],look:look||[[0,0],[1,0]],q:[]});
@@ -55,7 +59,7 @@ function useHealer(p){
 const blocked=p=>S.safe[p]||S.saved[p]||healed(p);
 // half a drink for each joker, or a full one if it matches a joker you already have
 function jokers(p){const h=[...held(p)];let sips=0,match=0,n=0;for(const c of S.hand[p])if(isJoker(c)){n++;if(h.includes(c)){sips+=HALF*2;match++}else sips+=HALF;h.push(c)}return{sips,match,n}}
-const draw=p=>{if(!S.deck.length)S.deck=deck();S.hand[p].push(S.deck.pop())};
+const draw=p=>{if(!S.deck.length){S.deck=deck();if(S.round)(S.log=S.log||[]).push('Deck ran out, so it was reshuffled.')}S.hand[p].push(S.deck.pop())};
 function dealSpecials(){
   // one set of 10 covers up to 5 players; 6 players use two sets, never two the same in one hand
   const n=S.names.length,k=Object.keys(CARDS);
@@ -71,7 +75,7 @@ function start(){
 function deal(){
   S.jok=S.jok||P().map(()=>[]);S.heal=S.heal||Z();
   S.hand=P().map(()=>[]);
-  if(S.deck.length<S.names.length*6)S.deck=deck();
+  if(!S.round)S.deck=deck();
   Object.assign(S,{round:S.round+1,cure:Z(),adj:Z(),auto:Z(),saved:Z(),ended:0,ph:'play',eye:-1,log:[]});
   S.turn=(S.round-1)%S.names.length;
   for(let i=0;i<2;i++)P().forEach(draw);

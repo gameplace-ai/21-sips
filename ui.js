@@ -2,10 +2,29 @@
 const btn=(a,t,c,v)=>`<button data-a="${a}"${v!==undefined?` data-v="${v}"`:''} class="${c||''}">${t}</button>`;
 const pl=(n,w)=>n+' '+w+(n===1?'':'s');
 const px=(s,c='')=>`<i class="px s-${s} ${c}"></i>`;
-const mood=p=>{const d=S.sum?Math.floor(S.sum[p]/FULL):0;return d>1?'woozy':d?'merry':''};
-// the animal at this seat; cheeks go pink after a full drink, and it sways after two
-const critter=([a,n],c='',m='',d=0)=>{const id=ANIMALS[a]+(n?'-'+n:'');return `<span class="face ${c} ${m}" style="--d:${d*-.7}s">${px(id+(m?'-tipsy':''))}${px(id+'-blink','lid')}</span>`};
-const face=(p,c)=>critter(lookOf(p),c,mood(p),p);
+/* ---- the animals ---- */
+// how drunk they look: 1 rosy cheeks, 2 heavy eyes and a sway, 3 wobbling with hiccups, 4 seeing stars
+const drunk=p=>{if(!S.sum)return 0;const n=S.sum[p]+(S.ph==='result'?S.r.out[p]:0);return n>=90?4:n>=60?3:n>=30?2:n>=10?1:0};
+let announcing=0; // pop-ups everyone sees must not give away the hand of whoever is holding the phone
+function outfit(p){
+  if(!S.hand||!S.sum||S.ph==='setup'||S.ph==='lobby')return{};
+  const all=S.ph==='result',know=all||(!announcing&&viewer()===p),t=know?total(p):S.auto[p]?21:0;
+  const j=new Set([...held(p),...(know?S.hand[p].filter(isJoker):[])]);
+  const sips=P().map(i=>S.sum[i]+(all?S.r.out[i]:0)),low=Math.min(...sips);
+  return{
+    hat:j.size>1?'hat2':j.has(52)?'hatr':j.has(53)?'hatb':Math.max(...sips)>=HALF&&sips[p]===low&&sips.filter(x=>x===low).length===1?'crown':'',
+    halo:kept(p)||healed(p)||(know&&healers(p)),
+    eyes:t===21?'shades':t>21?'xx':'',
+    bubble:S.safe[p]||S.saved[p]||healed(p), cloud:S.dbl[p]||S.next[p], skull:S.death&&S.death.to===p};
+}
+function critter([a,n],c='',lv=0,d=0,o={}){
+  const id=ANIMALS[a],at=id+(n?'-'+n:'');
+  return `<span class="face ${c} ${['','','merry','woozy','woozy'][lv]} ${o.hat||o.halo?'tall':''}" style="--d:${d*-.7}s">${px(at)}${lv?px(id+'-blush',lv<2?'faint':''):''}`+
+    (o.eyes==='xx'?px(at+'-lid')+px(id+'-xx'):o.eyes?px(id+'-shades'):(lv>3?px(at+'-wonky'):lv>1?px(at+'-droop'):'')+px(at+'-lid','lid'))+
+    (o.hat?px(o.hat,'acc hat'):'')+(o.halo?px('halo','acc halo'+(o.hat?' up':'')):'')+(o.bubble?px('bubble','acc bub'):'')+(o.cloud?px('cloud','acc cloud'):'')+(o.skull?px('death','acc skull'):'')+
+    (lv>3?px('stars','acc stars'):'')+(lv>2?'<u></u><u></u>':'')+'</span>';
+}
+const face=(p,c)=>critter(lookOf(p),c,drunk(p),p,outfit(p));
 const pickFace=p=>`<button class="fb" data-a="face" data-v="${p}" aria-label="Change ${N(p)}'s animal">${face(p)}</button>`;
 const SUIT=['spade','heart','diamond','club'],RANK=['A',2,3,4,5,6,7,8,9,10,'J','Q','K'];
 const JN={52:'red joker',53:'black joker',54:'healer'},JI={52:'jokerr',53:'jokerb',54:'healer'};
@@ -42,7 +61,7 @@ const badge=e=>`<span class="badge ${e.bad?'bad':''}">${e.i==='x2'?'<b class="db
 const effectList=p=>effects(p).map(e=>`<li class="${e.bad?'bad':''}">${e.i==='x2'?'<b class="x2">x2</b>':px(e.i)}<span>${e.t}</span></li>`).join('');
 
 /* ---- start screens ---- */
-const pub=n=>`<div class="pub px s-pub"><div class="bar">${[0,1,2,3,4,5].slice(0,n).map(i=>`<span class="regular">${critter([i,0],'','',i)}${px('cheers')}</span>`).join('')}</div></div>`;
+const pub=n=>`<div class="pub px s-pub"><div class="bar">${[0,1,2,3,4,5].slice(0,n).map(i=>`<span class="regular">${critter([i,0],'',0,i)}${px('cheers')}</span>`).join('')}</div></div>`;
 function startScreen(){
   if(screen==='setup')return `<div class="set"><h1>One phone</h1><p>Put in everyone's names. Tap an animal to change it.</p>
     ${P().map(i=>`<div class="nm">${pickFace(i)}<input id="n${i}" aria-label="Player ${i+1} name" maxlength="14" autocomplete="off" value="${N(i)}">${two()?'':`<button data-a="rm" data-v="${i}" class="x" aria-label="Remove ${N(i)}">✕</button>`}</div>`).join('')}
@@ -88,7 +107,7 @@ function say(v){ // the one line that tells you what to do right now: [who, titl
 function topHtml(v){
   const [w,t,d]=say(v),at=S.ph==='play'?0:S.ph==='last'?1:2;
   return `${NET&&!NET.up?`<div class="net" role="status">${NET.slow?linkStatus():NET.role==='host'?'Reconnecting…':'Connecting to the game…'}</div>`:''}
-  <header><b class="round">Round ${S.round}</b>${btn('tally','Tally','tiny')}${btn('menu','Rules','tiny')}</header>
+  <header><div class="rd"><b class="round">Round ${S.round}</b><span class="left ${cardsLeft()<=S.names.length*4?'low':''}"><span class="mb"></span>${pl(cardsLeft(),'card')} left</span></div>${btn('tally','Tally','tiny')}${btn('menu','Rules','tiny')}</header>
   <ol class="steps">${['Play','Last call','Drink'].map((x,i)=>`<li class="${i===at?'now':i<at?'done':''}">${x}</li>`).join('')}</ol>
   <div class="say" aria-live="polite">${w>=0?face(w,'talk'):px('cheers','big')}<div><h2>${t}</h2><p>${d}</p></div></div>`;
 }
@@ -136,14 +155,15 @@ function actHtml(v){
 
 /* ---- pop-ups ---- */
 const head=(i,t)=>`<div class="hd">${i}<h2>${t}</h2></div>`;
-function sheet(m){
+function sheet(m){announcing=m.k!=='mine';try{return sheetFor(m)}finally{announcing=0}}
+function sheetFor(m){
   const K=m.c&&CARDS[m.c],p=m.p,ic=m.c&&px(m.c,'pop');
   switch(m.k){
   case'gate':return head(face(p,'mid'),`Hand the phone to ${N(p)}`)+`<p>Everyone else, look away.</p>${btn('show',`I'm ${N(p)}`,'go big')}${btn('close','Back','link')}`;
   case'mine':return head(face(p,'mid'),canPlay(p)?`${N(p)}, pick a card to play`:`${N(p)}'s cards`)+`<div class="peek"><div class="hand sm">${S.hand[p].map(card).join('')}</div><span class="tot">${total(p)}</span></div>${S.death?`<p class="warn">Death Run is on. Any card you play is a shot for ${S.death.to===p?'you':N(S.death.to)}.</p>`:''}${S.sp[p].map(k=>`<button class="play plain" data-a="play" data-v="${k}">${px(k)}<span><b>${CARDS[k][0]}</b>${CARDS[k][1]}</span></button>`).join('')}${healers(p)&&!healed(p)?`<button class="play plain" data-a="heal">${px('healer')}<span><b>Healer</b>No punishments for you this round. Then it's gone.</span></button>`:''}${btn('close',canPlay(p)?'Not now':'Hide them again','link')}`;
   case'card':return head(ic,K[0])+`<p>${K[1]}</p>${S.death?`<p class="warn">Death Run is on, so this becomes a shot for ${S.death.to===p?'you':N(S.death.to)} instead.</p>`:''}${NET&&S.q.length?'<p class="warn">Hang on, someone is still choosing.</p>':''}<button data-a="play" data-v="${m.c}" class="go big"${NET&&S.q.length?' disabled':''}>Play it</button>${btn('close','Keep it for later','link')}`;
   case'who':{const f=effectList(p),s=S.sp[p].length,live=S.ph==='play'||S.ph==='last';return head(face(p,'mid'),N(p))+`<p>${pl(S.hand[p].length,'card')} in hand, ${pl(s,'special card')} left. ${amt(S.sum[p])||pl(S.sum[p],'sip')} so far.</p>${f?`<ul class="fx">${f}</ul>`:''}${!NET&&live?btn('look',`I'm ${N(p)}, show my cards`,'go',p):''}${btn('close','Close','link')}`}
-  case'animal':{const cur=lookOf(p);return head(face(p,'mid'),`${N(p)}, pick your animal`)+`<p>If someone already has it, you get it in a different colour.</p><div class="who three">${ANIMALS.map((_,a)=>`<button class="${a===cur[0]?'go':'plain'}" data-a="animal" data-v="${a}">${critter(a===cur[0]?cur:[a,coatFor(p,a)],'','',a)}<b>${ANIMAL_NAMES[a]}</b></button>`).join('')}</div>${btn('close','Back','link')}`}
+  case'animal':{const cur=lookOf(p);return head(face(p,'mid'),`${N(p)}, pick your animal`)+`<p>If someone already has it, you get it in a different colour.</p><div class="who three">${ANIMALS.map((_,a)=>`<button class="${a===cur[0]?'go':'plain'}" data-a="animal" data-v="${a}">${critter(a===cur[0]?cur:[a,coatFor(p,a)],'',0,a)}<b>${ANIMAL_NAMES[a]}</b></button>`).join('')}</div>${btn('close','Back','link')}`}
   case'played':return head(ic,K[0])+`<p><b>${N(p)}</b> played it.</p><p>${m.c==='auto'?`${list(m.T.map(N))} ${m.T.length>1?'have':'has'} 21.`:`No punishments for ${list(m.T.map(N))} for 3 rounds.`}</p>${m.T.length>1?'<p class="warn">Mates Rates: it counts for both of them.</p>':''}${btn('close','Got it','go big')}`;
   case'cure':return head(px('healer','pop'),'Use your healer?')+`<p>You get out of every punishment this round, including jokers and shots. Then it's gone.</p>${NET&&S.q.length?'<p class="warn">Hang on, someone is still choosing.</p>':''}<button data-a="heal" class="go big"${NET&&S.q.length?' disabled':''}>Use it</button>${btn('close','Keep it for later','link')}`;
   case'healed':return head(px('healer','pop'),'Healed!')+`<div class="duo">${face(p,'mid win')}</div><p><b>${N(p)}</b> used a healer. No punishments for them this round.</p>${btn('close','Got it','go big')}`;
@@ -168,6 +188,7 @@ function sheet(m){
     <h3>Who drinks</h3><table><tr><td>Under 21</td><td>1 sip</td></tr><tr><td>Over 21</td><td>2 sips for each point over</td></tr><tr><td>Exactly 21</td><td>None, and everyone without a 21 gets 3 extra</td></tr><tr><td>30 sips</td><td>A full drink</td></tr></table>
     <h3>Rare cards</h3><p>Hidden in the deck, worth 0 towards 21, and they stick to whoever draws them.</p><ul class="fx rules"><li>${px('jokerr')}<span><b>Joker (2 red, 2 black)</b>Half a drink when you draw it. It stays with you all game, and if you draw its match, that's a full drink.</span></li><li>${px('healer')}<span><b>Healer (2)</b>Keep it until you need it. Use it to get out of every punishment for one round, then it's gone.</span></li></ul>
     <h3>Special cards</h3><ul class="fx rules">${Object.entries(CARDS).map(([k,c])=>`<li>${px(k)}<span><b>${c[0]}</b>${c[1]}</span></li>`).join('')}</ul>
+    <h3>What the animals show</h3><ul class="fx looks">${[[{hat:'hatr'},'Stuck with a joker'],[{halo:1},'Has a healer'],[{eyes:'shades'},'Got 21'],[{eyes:'xx'},'Busted'],[{bubble:1},'Safe from punishment'],[{cloud:1},'Doubled'],[{skull:1},'On a Death Run'],[{hat:'crown'},'Fewest sips so far']].map(([o,t],i)=>`<li>${critter([i%6,0],'',0,i,o)}<span>${t}</span></li>`).join('')}</ul><div class="stages">${[0,1,2,3,4].map(l=>`<span>${critter([0,0],'',l)}<small>${['0','10+','30+','60+','90+'][l]}</small></span>`).join('')}</div><p>The more sips you rack up, the worse your animal looks.</p>
     <h3>Good to know</h3><p>Aces are 1 or 11. Jack, queen and king are 10. The round you play a card in counts as the first one. Safe beats doubled. Each 21 adds its own 3 sips, so two of them is 6. Safe players skip those and jokers, and doubling doesn't touch either.</p>${btn('close',S.ph==='setup'?'Close':'Back to the game','go big')}${NET?btn('leave',NET.role==='host'?'Close this game for everyone':'Leave this game','link'):''}`;
   }
 }
