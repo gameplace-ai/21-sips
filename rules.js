@@ -1,0 +1,148 @@
+/* The rules of 21 Sips: dealing, special cards and working out who drinks. */
+const $=q=>document.querySelector(q), KEY='sips21';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CARDS={
+auto:['Auto 21','Your hand becomes 21, whatever you are holding.'],
+boi:['Guess what boiiii','Save a mate! Pick someone else, and they get no punishment this round.'],
+rock:['Rock off','Rock, paper, scissors against someone you pick. Winner gets 3 safe rounds, loser gets double on their next punishment.'],
+safe:['3 rounds safe','No punishments for 3 rounds.'],
+coin:['Flip a coin','The next player flips. Heads: safe for 3 rounds. Tails: doubled for 3 rounds.'],
+wild:['1-5 wild card','Add or subtract any number from 1 to 5.'],
+mates:['Mates Rates 2.0','Pick a mate. For 5 rounds, any special card or 21 either of you gets counts for both.'],
+cheers:['Cheers moite','Pick someone. For 5 rounds, any punishment you get, they get too.'],
+death:['Death Run','Pick someone. For 3 rounds, any special card anyone plays turns into a shot for them. Half a drink if they can\'t do shots.'],
+curse:['The full drink curse','Finish half a drink in 30 seconds, twice, for 6 safe rounds. Fail and you are doubled for 3, with one more chance.']};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const deck=()=>shuf([...Array(104).keys()].map(i=>i%52));
+const FULL=30; // sips in a full drink
+const EXTRA=3; // sips each 21 adds for everyone else
+const fresh=n=>({v:2,ph:'setup',names:n||['Player 1','Player 2'],q:[]});
+let S=fresh(), tick, isNew=0, screen='home';
+let NET=null; // multi phone: {role,code,me,token,name,...}, null when sharing one phone
+const P=()=>S.names.map((_,i)=>i), Z=()=>S.names.map(()=>0), two=()=>S.names.length===2;
+const mated=p=>S.mates.filter(m=>m.a===p||m.b===p).map(m=>m.a===p?m.b:m.a);
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const R=p=>S.names[p], N=p=>esc(R(p)); // R: raw name, N: safe to put in the page
+const val=c=>Math.min(c%13+1,10);
+function total(p){
+  if(S.auto[p])return 21;
+  let t=S.adj[p],a=0;
+  for(const c of S.hand[p]){t+=val(c);if(c%13===0)a++}
+  while(a-->0&&t+10<=21)t+=10;
+  return t;
+}
+const draw=p=>{if(!S.deck.length)S.deck=deck();S.hand[p].push(S.deck.pop())};
+function dealSpecials(){
+  // one set of 10 covers up to 5 players; 6 players use two sets, never two the same in one hand
+  const n=S.names.length,k=Object.keys(CARDS);
+  const d=n<6?shuf(k):shuf([...k,...k]);
+  const h=P().map(p=>d.slice(p*2,p*2+2));
+  return h.some(x=>x[0]===x[1])?dealSpecials():h;
+}
+function start(){
+  Object.assign(S,{ph:'play',round:0,deck:deck(),sp:dealSpecials(),safe:Z(),dbl:Z(),next:Z(),cheers:Z(),mates:[],death:0,sum:Z(),q:[]});
+  deal();
+}
+function deal(){
+  if(S.deck.length<S.names.length*6)S.deck=deck();
+  Object.assign(S,{round:S.round+1,hand:P().map(()=>[]),adj:Z(),auto:Z(),saved:Z(),ended:0,ph:'play',eye:-1,log:[]});
+  S.turn=(S.round-1)%S.names.length;
+  for(let i=0;i<2;i++)P().forEach(draw);
+  S.msg=R(S.turn)+' goes first this round.';
+}
+function calc(){
+  const t=P().map(total),why=[],raw=Z(),out=Z();
+  for(const p of P()){
+    const n=t[p],m=mated(p).find(o=>t[o]===21);
+    if(n===21||m!==undefined){why[p]=n===21?'Hit 21':'Shares the 21 with '+R(m);continue}
+    raw[p]=n>21?(n-21)*2:1;why[p]=n>21?(n-21)+' over 21':'Under 21 on '+n;
+    if(S.safe[p]){raw[p]=0;why[p]+=', but safe'}
+    else if(S.saved[p]){raw[p]=0;why[p]+=', but saved by a mate'}
+    else if(S.dbl[p]||S.next[p]){raw[p]*=2;why[p]+=', doubled'}
+  }
+  for(const p of P()){
+    out[p]+=raw[p];
+    if(S.cheers[p]&&raw[p]){
+      const o=S.cheers[p].to;
+      if(S.safe[o]||S.saved[o])why[o]+='. Dodged '+R(p)+"'s Cheers moite";
+      else{out[o]+=raw[p];why[o]+='. Plus '+raw[p]+' from '+R(p)}
+    }
+  }
+  // every separate 21 adds sips for everyone who is not in on it; one Auto 21 shared by mates is a single 21
+  const hits={};
+  for(const p of P())if(t[p]===21)(hits[S.auto[p]?'card'+S.auto[p]:'hand'+p]||=[]).push(p);
+  for(const who of Object.values(hits)){
+    const by=S.auto[who[0]]?S.auto[who[0]]-1:who[0],inOn=new Set(who.flatMap(p=>[p,...mated(p)]));
+    for(const p of P())if(!inOn.has(p)&&!S.safe[p]&&!S.saved[p]){out[p]+=EXTRA;why[p]+='. Plus '+EXTRA+' from '+R(by)+"'s 21"}
+  }
+  return{out,why,raw};
+}
+const up=(k,p,n)=>S[k][p]=Math.max(S[k][p],n);
+const anySp=()=>S.sp.some(x=>x.length);
+function settle(){S.r=calc();S.ph='result'}
+function endTurn(){
+  S.ended++;S.eye=-1;
+  if(S.ended<S.names.length){S.turn=(S.turn+1)%S.names.length;S.msg='Pass the phone to '+R(S.turn)+'.'}
+  else if(anySp()){S.ph='last';S.msg='Last call for special cards.'}
+  else settle();
+}
+function nextRound(){
+  for(const p of P()){
+    S.sum[p]+=S.r.out[p];
+    if(S.r.raw[p]>0)S.next[p]=0;
+    for(const k of ['safe','dbl'])if(S[k][p])S[k][p]--;
+    if(S.cheers[p]&&!--S.cheers[p].n)S.cheers[p]=0;
+  }
+  S.mates.forEach(m=>m.n--);S.mates=S.mates.filter(m=>m.n>0);if(S.death&&!--S.death.n)S.death=0;
+  deal();
+}
+function play(p,k){
+  S.q.shift();S.sp[p]=S.sp[p].filter(x=>x!==k);
+  const T=[p,...mated(p)],name=CARDS[k][0];
+  S.msg=R(p)+' played '+name+'.';(S.log=S.log||[]).push(S.msg);
+  if(S.death){S.q.push({k:'shot',c:k,o:S.death.to,safe:!!S.safe[S.death.to]});return}
+  if(k==='auto')T.forEach(t=>S.auto[t]=p+1); // whose card it was
+  if(k==='safe')T.forEach(t=>up('safe',t,3));
+  if(k==='boi'||k==='cheers')T.forEach(t=>aim(k,t));
+  if(k==='mates'||k==='death'||(k==='rock'&&two()))aim(k,p);
+  else if(k==='rock')T.forEach(t=>aim(k,t));
+  if(k==='coin')S.q.push({k:'coin',p,T});
+  if(k==='wild')T.forEach(t=>S.q.push({k:'wild',p:t}));
+  if(k==='curse')T.forEach(t=>S.q.push({k:'curse',p:t,n:0,again:0}));
+  if(['auto','safe'].includes(k))S.q.push({k:'played',p,c:k,T});
+}
+// cards that need a target: with two players it can only be the other one
+function aim(c,p){two()?S.q.push(hitWith(c,p,1-p)):S.q.push({k:'pick',c,p})}
+function hitWith(c,p,o){
+  if(c==='rock')return{k:'rock',p,o};
+  if(c==='death')S.death={to:o,n:3};
+  if(c==='boi')S.saved[o]=1;
+  if(c==='cheers')S.cheers[p]={to:o,n:5};
+  if(c==='mates'){S.mates=S.mates.filter(m=>!((m.a===p&&m.b===o)||(m.a===o&&m.b===p)));S.mates.push({a:p,b:o,n:5})}
+  return{k:'aimed',c,p,o};
+}
+const A={
+  one(){screen='setup'}, multi(){screen='multi'}, home(){screen='home'},
+  start(){S.names=P().map(i=>$('#n'+i).value.trim().slice(0,14)||'Player '+(i+1));start()},
+  add(){if(S.names.length<6)S.names.push('Player '+(S.names.length+1))}, rm(i){S.names.splice(i,1);S.names=S.names.map((x,j)=>/^Player \d$/.test(x)?'Player '+(j+1):x)},
+  pick(o){const m=S.q[0];S.q[0]=hitWith(m.c,m.p,+o)},
+  hit(){isNew=1;draw(S.turn);const t=total(S.turn);S.msg=t>21?'You are over by '+(t-21)+'.':t===21?'You hit 21!':'You are on '+t+'.'},
+  stand:endTurn, settle, next:nextRound,
+  peek(){S.eye=S.turn;S.msg='You are on '+total(S.turn)+'.'},
+  look(p){p=+p;const own=S.ph==='play'&&S.eye===p;if(!own)S.eye=-1;S.q=[{k:own?'mine':'gate',p}]}, show(){S.q[0].k='mine';S.eye=S.q[0].p}, wgo(){S.eye=S.q[0].p}, close(){S.q.shift()},
+  play(k){play(S.q[0].p,k)},
+  rock(w){w=+w;const m=S.q[0];up('safe',w,3);S.next[w===m.p?m.o:m.p]=1;S.msg=R(w)+' won the rock off and is safe.';S.log.push(S.msg);S.q.shift()},
+  flip(){const m=S.q[0];S.eye=-1;m.res=Math.random()<.5?'Heads':'Tails';m.T.forEach(t=>up(m.res==='Heads'?'safe':'dbl',t,3))},
+  wild(n){const m=S.q.shift();S.adj[m.p]+=+n;if(m.p===S.turn)S.msg='You are now on '+total(m.p)+'.'},
+  time(){S.q[0].end=Date.now()+30000},
+  done(){const m=S.q[0];delete m.end;delete m.up;
+    if(m.again){S.safe[m.p]=Math.max(S.safe[m.p],3);S.dbl[m.p]=0;m.over='Made it. 3 safe rounds.'}
+    else if(++m.n===2){up('safe',m.p,6);m.over='Curse beaten. 6 safe rounds.'}},
+  fail(){const m=S.q[0];delete m.end;delete m.up;
+    if(m.again){up('dbl',m.p,6);m.over='Doubled for 6 rounds.'}
+    else{up('dbl',m.p,3);m.fail=1}},
+  again(){Object.assign(S.q[0],{again:1,fail:0})},
+  card(c){S.q=[{k:'card',p:S.turn,c}]}, who(p){S.q=[{k:'who',p:+p}]},
+  menu(){S.q=[{k:'menu'}]}, tally(){S.q=[{k:'tally'}]},
+  reset(){S=fresh(S.names);screen='setup'}
+};

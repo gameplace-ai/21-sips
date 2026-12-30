@@ -11,7 +11,10 @@ A drinking card game based on 21, for 2 to 6 players. Runs in any phone browser.
 
 Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves the files as they are.
 
-- `game.js`: rules, screens and multi phone
+- `rules.js`: dealing, special cards and who drinks
+- `ui.js`, `style.css`: screens and animations
+- `sprites.js`: the pixel art, drawn as text
+- `net.js`: multi phone
 - `sw.js`: gets the newest version whenever there is internet, and keeps a copy for when there isn't
 - `peerjs.min.js`: [PeerJS](https://peerjs.com) (MIT licence), which connects the phones to each other
-- `fonts/`: Alfa Slab One and Karla (SIL Open Font License)
+- `fonts/`: VT323 and Press Start 2P (SIL Open Font License)
