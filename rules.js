@@ -10,7 +10,7 @@ coin:['Flip a coin','The next player flips. Heads: safe for 3 rounds. Tails: dou
 wild:['1-5 wild card','Add or subtract any number from 1 to 5.'],
 mates:['Mates Rates 2.0','Pick a mate. For 5 rounds, any special card or 21 either of you gets counts for both.'],
 cheers:['Cheers moite','Pick someone. For 5 rounds, any punishment you get, they get too.'],
-death:['Death Run','Pick someone. For 3 rounds, any special card anyone plays turns into a shot for them. Half a drink if they can\'t do shots.'],
+death:['Death Run','Pick someone. For 3 rounds, every joker or healer anyone draws is a shot for them. Half a drink if they can\'t do shots.'],
 curse:['The full drink curse','Finish half a drink in 30 seconds, twice, for 6 safe rounds. Fail and you are doubled for 3, with one more chance.']};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 // Each deck brings one healer (54) and its own matching pair of jokers: red (52), black (53), then blue (55).
@@ -53,7 +53,8 @@ function useHealer(p){
 const blocked=p=>S.safe[p]||S.saved[p]||healed(p);
 // half a drink for each joker, or a full one if it matches a joker you already have
 function jokers(p){const h=[...held(p)];let sips=0,match=0,n=0;for(const c of S.hand[p])if(isJoker(c)){n++;if(h.includes(c)){sips+=HALF*2;match++}else sips+=HALF;h.push(c)}return{sips,match,n}}
-const draw=p=>{if(S.deck.length)S.hand[p].push(S.deck.pop())}; // no reshuffling: the game ends with the deck
+const draw=p=>{if(S.deck.length){const c=S.deck.pop();S.hand[p].push(c);if(c>51)S.rare=(S.rare||0)+1}}; // rare: jokers and healers drawn this round, for the Death Run
+// no reshuffling: the game ends with the deck
 const lastRound=()=>cardsLeft()<S.names.length*2;              // not enough left to deal everyone in again
 function dealSpecials(){
   // one set of 10 covers up to 5 players; 6 players use two sets, never two the same in one hand
@@ -69,7 +70,7 @@ function start(){
 }
 function deal(){
   S.jok=S.jok||P().map(()=>[]);S.heal=S.heal||Z();
-  S.hand=P().map(()=>[]);
+  S.hand=P().map(()=>[]);S.rare=0;
   if(!S.round)S.deck=deck();
   Object.assign(S,{round:S.round+1,cure:Z(),adj:Z(),auto:Z(),saved:Z(),ended:0,ph:'play',eye:-1,log:[]});
   S.turn=(S.round-1)%S.names.length;
@@ -104,7 +105,9 @@ function calc(){
     const by=S.auto[who[0]]?S.auto[who[0]]-1:who[0];
     for(const p of P())if(t[p]!==21&&!mated(p).some(o=>t[o]===21)&&!blocked(p)){out[p]+=EXTRA;sent[by]+=EXTRA;why[p]+='. +'+EXTRA+' from '+R(by)+"'s 21"}
   }
-  return{out,why,raw,sent};
+  // a Death Run turns every joker or healer drawn by anyone this round into a shot, counted when the cards are flipped
+  const shots=Z();if(S.death&&S.rare&&!blocked(S.death.to))shots[S.death.to]=S.rare;
+  return{out,why,raw,sent,shots};
 }
 const up=(k,p,n)=>S[k][p]=Math.max(S[k][p],n);
 const canPlay=p=>S.sp[p].length||healers(p)&&!healed(p);
@@ -124,6 +127,7 @@ function nextRound(){
     if(t===21)stat(p,'hits');
     if(t>21){const o=t-21;if(o>((S.st&&S.st[p].bust)||0))stat(p,'bust',o-((S.st&&S.st[p].bust)||0))}
     const j=S.hand[p].filter(isJoker).length;if(j)stat(p,'jokers',j);
+    if(S.r.shots&&S.r.shots[p])stat(p,'shots',S.r.shots[p]);
     if(S.r.sent&&S.r.sent[p])stat(p,'sent',S.r.sent[p]);
   }
   for(const p of P()){
@@ -141,7 +145,6 @@ function play(p,k){
   S.q.shift();S.sp[p]=S.sp[p].filter(x=>x!==k);
   const T=[p,...mated(p)],name=CARDS[k][0];
   S.msg=R(p)+' played '+name+'.';(S.log=S.log||[]).push(S.msg);
-  if(S.death){if(!blocked(S.death.to))stat(S.death.to,'shots');S.q.push({k:'shot',c:k,o:S.death.to,safe:!!(S.safe[S.death.to]||healed(S.death.to))});return}
   if(k==='auto')T.forEach(t=>S.auto[t]=p+1); // whose card it was
   if(k==='safe')T.forEach(t=>up('safe',t,3));
   if(k==='boi'||k==='cheers')T.forEach(t=>aim(k,t));
@@ -168,6 +171,8 @@ const A={
   add(){if(S.names.length>=6)return;const a=spareAnimal(),l=P().map(lookOf);S.names.push('Player '+(S.names.length+1));S.look=[...l,[a,0]]}, rm(i){S.look=P().map(lookOf);S.look.splice(i,1);S.names.splice(i,1);S.names=S.names.map((x,j)=>/^Player \d$/.test(x)?'Player '+(j+1):x)},
   pick(o){const m=S.q[0];S.q[0]=hitWith(m.c,m.p,+o)},
   hit(){isNew=1;draw(S.turn);const t=total(S.turn);S.msg=t>21?'You are over by '+(t-21)+'.':t===21?'You hit 21!':'You are on '+t+'.'},
+  // after the flip: hands are open but special cards are still secret, so check who is holding the phone
+  late(p){S.q=[{k:'gate',p:+p}]},
   ask(){S.q=[{k:'stand',p:S.turn}]}, stand(){S.q=[];endTurn()}, settle, next:nextRound,
   peek(){S.eye=S.turn;S.msg='You are on '+total(S.turn)+'.'},
   look(p){S.eye=+p;S.q=[{k:'mine',p:+p}]}, show(){S.q[0].k='mine';S.eye=S.q[0].p}, wgo(){S.eye=S.q[0].p}, close(){S.q.shift()},

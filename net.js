@@ -18,12 +18,14 @@ const waitingOn=()=>P().filter(p=>!S.rdy[p]&&!S.off[p]);
 /* ---- host: the referee ---- */
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const resetReady=()=>S.rdy=P().map(p=>S.ph==='last'&&!canPlay(p)?1:0);
-const INFO=m=>m.k==='played'||m.k==='healed'||m.k==='aimed'||m.k==='shot'||(m.k==='coin'&&m.res)||(m.k==='curse'&&m.over);
+const INFO=m=>m.k==='played'||m.k==='healed'||m.k==='aimed'||(m.k==='coin'&&m.res)||(m.k==='curse'&&m.over);
+const LIVE=()=>S.ph==='play'||S.ph==='last'||S.ph==='result';
 const RULES={
   hit:p=>S.ph==='play'&&S.turn===p&&!S.q.length&&total(p)<21&&S.deck.length&&(A.hit(),1),
   stand:p=>S.ph==='play'&&S.turn===p&&!S.q.length&&(endTurn(),1),
-  play:(p,k)=>(S.ph==='play'||S.ph==='last')&&!S.q.length&&S.sp[p].includes(k)&&(play(p,k),S.ph==='last'&&resetReady(),1),
-  heal:p=>(S.ph==='play'||S.ph==='last')&&!S.q.length&&useHealer(p)&&(S.q.push({k:'healed',p}),S.ph==='last'&&resetReady(),1),
+  // cards can be played right up to the next round, even once everyone knows who is drinking
+  play:(p,k)=>LIVE()&&!S.q.length&&S.sp[p].includes(k)&&(play(p,k),S.ph!=='play'&&resetReady(),1),
+  heal:p=>LIVE()&&!S.q.length&&useHealer(p)&&(S.q.push({k:'healed',p}),S.ph!=='play'&&resetReady(),1),
   ready:p=>(S.ph==='last'||S.ph==='result')&&(S.rdy[p]=1),
   pick:(p,o)=>S.q[0]?.k==='pick'&&S.q[0].p===p&&P().includes(+o)&&+o!==p&&(A.pick(+o),1),
   rock:(p,w)=>S.q[0]?.k==='rock'&&actors(S.q[0]).includes(p)&&actors(S.q[0]).includes(+w)&&(A.rock(+w),1),
@@ -61,12 +63,13 @@ function referee(p,a,v){
   const ph=S.ph;
   if(!RULES[a](p,v))return;
   if(S.ph!==ph||!S.rdy||S.rdy.length!==S.names.length)resetReady();
+  if(S.ph==='result')S.r=calc(); // a late card can change who drinks
   if(S.ph!=='lobby')settleUp();
   share();
 }
 function viewFor(p){ // what player p is allowed to know
   const o={...S};
-  o.left=S.deck?S.deck.length:0;delete o.deck;delete o.msg;delete o.eye;
+  o.left=S.deck?S.deck.length:0;delete o.deck;delete o.rare;delete o.msg;delete o.eye;
   if(S.ph!=='lobby'){
     o.sp=S.sp.map((h,i)=>i===p?h:h.map(()=>0));
     if(S.ph!=='result'){o.hand=S.hand.map((h,i)=>i===p?h:h.map(()=>0));o.adj=S.adj.map((x,i)=>i===p?x:0)}
@@ -195,7 +198,7 @@ document.addEventListener('visibilitychange',()=>{
 const inviteLink=()=>location.href.split('#')[0]+'#'+NET.code;
 const LOCAL={ // taps that never leave this phone
   face(){if(S.ph==='lobby')L={k:'animal',p:NET.me}},
-  ask(){L={k:'stand',p:NET.me}}, cure(){L={k:'cure',p:NET.me}},
+  late(){L={k:'mine',p:NET.me}}, ask(){L={k:'stand',p:NET.me}}, cure(){L={k:'cure',p:NET.me}},
   card(c){L={k:'card',p:NET.me,c}}, who(p){L={k:'who',p:+p}}, menu(){L={k:'menu'}}, tally(){L={k:'tally'}},
   invite(){
     const url=inviteLink(),n=NET;
@@ -243,6 +246,7 @@ function currentSheet(){
   if(!NET)return S.q[0];
   if(S.ph==='setup'||S.ph==='lobby')return L=L&&L.k==='animal'&&S.ph==='lobby'?L:null;
   if(L&&L.k==='animal')L=null;
+  if(L&&L.k==='mine'&&(!LIVE()||!canPlay(NET.me)))L=null;
   if(L&&L.k==='stand'&&(S.ph!=='play'||S.turn!==NET.me||S.q.length))L=null;
   if(L&&L.k==='cure'&&(!(S.ph==='play'||S.ph==='last')||!healers(NET.me)||healed(NET.me)))L=null;
   const n=nextNote();if(n)return n.m;
@@ -256,7 +260,7 @@ document.addEventListener('click',e=>{
   wakeSound();
   if(a==='sound'){muted=!muted;store('sips21mute',muted?1:0);sound('tick');return render()}
   sound('tick');
-  if(NET)netTap(a,v);else{A[a](v);render()}
+  if(NET)netTap(a,v);else{A[a](v);if(S.ph==='result')S.r=calc();render()}
   awake();
 });
 document.addEventListener('input',e=>{
