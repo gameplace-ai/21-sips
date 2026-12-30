@@ -2,7 +2,7 @@
 @font-face{font-family:Nunito;src:url(fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
 :root{--ink:#14262e;--deep:#0b2a34;--paper:#fffaf0;--paper2:#f3e7cf;--sun:#ffc531;--red:#d92f40;--big:Lilita,"Arial Rounded MT Bold",Arial,sans-serif;--spring:cubic-bezier(.2,1.5,.4,1);--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%}html{overflow-x:clip}#app{overflow-x:clip}
 body{margin:0;background:var(--deep);color:#fff;color-scheme:light;font:700 17px/1.35 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 h2{font:400 22px/1.15 var(--big);letter-spacing:.01em}h3{font:400 18px/1.2 var(--big);margin-top:8px}
