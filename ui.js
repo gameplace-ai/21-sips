@@ -29,12 +29,15 @@ function critter([a,n],c='',lv=0,d=0,o={}){
 }
 const face=(p,c,feel)=>critter(lookOf(p),c,drunk(p),p,{...outfit(p),...feel});
 const pickFace=p=>`<button class="fb" data-a="face" data-v="${p}" aria-label="Change ${N(p)}'s animal">${face(p)}</button>`;
-const SUIT=['spade','heart','diamond','club'],RANK=['A',2,3,4,5,6,7,8,9,10,'J','Q','K'];
+const RANK=['A',2,3,4,5,6,7,8,9,10,'J','Q','K'];
 const JN={52:'red joker',53:'black joker',55:'blue joker',54:'healer'},JI={52:'jokerr',53:'jokerb',55:'jokerc',54:'healer'};
-const card=(c,i=0)=>{if(c>51)return `<span class="card odd" style="--i:${i}" role="img" aria-label="${JN[c]}">${px(JI[c])}</span>`;const s=Math.floor(c/13);return `<span class="card ${s===1||s===2?'red':''}" style="--i:${i}"><b>${RANK[c%13]}</b>${px(SUIT[s])}</span>`};
+// smooth suit shapes, on a 24 by 24 grid
+const PIP=['M12 1.5C9.5 6 3 9.300 3 14.200a4.700 4.700 0 0 0 7.900 3.400c-.2 2-.9 3.500-2.400 4.900h7c-1.500-1.400-2.200-2.900-2.400-4.900A4.700 4.700 0 0 0 21 14.200C21 9.300 14.500 6 12 1.500z','M12 21.800C6.500 17.200 2 13.400 2 8.600A5.300 5.300 0 0 1 12 5.900 5.300 5.300 0 0 1 22 8.600c0 4.800-4.500 8.600-10 13.200z','M12 1.500 20.500 12 12 22.500 3.500 12z','M12 1.800a4.800 4.800 0 0 0-4.300 6.900A4.800 4.800 0 1 0 10.900 16.200c-.1 2.400-.8 4.500-2.400 6.300h7c-1.600-1.800-2.300-3.900-2.400-6.300a4.800 4.800 0 1 0 3.200-7.500A4.800 4.800 0 0 0 12 1.800z'];
+const pip=s=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PIP[s]}" fill="currentColor"/></svg>`;
+const card=(c,i=0)=>{if(c>51)return `<span class="card odd" style="--i:${i}" role="img" aria-label="${JN[c]}">${px(JI[c])}</span>`;const s=Math.floor(c/13);return `<span class="card ${s===1||s===2?'red':''}" style="--i:${i}"><b>${RANK[c%13]}</b>${pip(s)}</span>`};
 const BACK='<span class="card back"></span>';
 const amt=n=>{const d=Math.floor(n/FULL),l=n%FULL;return d?pl(d,'full drink')+(l?' + '+pl(l,'sip'):''):''};
-const pint=n=>`<span class="pint"><span class="beer" style="--full:${Math.max(0,1-n/FULL)}"></span>${px('glass')}</span>`;
+const pint=n=>`<svg class="pint" viewBox="0 0 48 56" role="img" aria-label="${amt(n)||pl(n,'sip')}"><defs><linearGradient id="beer" x1="0" x2="1"><stop offset="0" stop-color="#ffc62e"/><stop offset=".55" stop-color="#ffab12"/><stop offset="1" stop-color="#d97a06"/></linearGradient><clipPath id="glass"><path d="M6 5h36l-4 44a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z"/></clipPath></defs><path d="M4 3h40l-4.300 47a4 4 0 0 1-4 3.700H12.300a4 4 0 0 1-4-3.700z" fill="#8fb4bf55"/><g clip-path="url(#glass)"><g class="fill" style="--y:${Math.min(1,n/FULL)*46}px"><path d="M-48 11q12-4 24 0t24 0 24 0 24 0v60h-96z" fill="url(#beer)"/><path class="foam" d="M-48 9q12-4 24 0t24 0 24 0 24 0v5q-12 4-24 0t-24 0-24 0-24 0z" fill="#fffaf0"/></g></g><path d="M12 9l2.500 36" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/><path d="M4 3h40l-4.300 47a4 4 0 0 1-4 3.700H12.300a4 4 0 0 1-4-3.700z" fill="none" stroke="#5d7f8a" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
 const SMALL='<p class="small">18+ only. Water or soft drink works for any sip, anyone can pass, and nobody drives after.</p>';
 // whose cards this screen may show: -1 means nobody has said they are holding the phone
 const viewer=()=>NET?NET.me:S.ph==='play'&&S.eye===S.turn?S.turn:-1;
@@ -66,7 +69,7 @@ const effectList=p=>effects(p).map(e=>`<li class="${e.bad?'bad':''}">${e.i==='x2
 /* ---- start screens ---- */
 const RARE=n=>['','A shorter game. Hides a pair of red jokers and 1 healer.','Hides a pair of red jokers, a pair of black jokers and 2 healers.','Hides red, black and blue joker pairs, and 3 healers.'][n];
 const deckPick=()=>`<div class="panel decks"><h2>How many decks?</h2><div>${[1,2,3].map(n=>`<button data-a="decks" data-v="${n}" class="${(S.decks||2)===n?'go':'plain'}" aria-pressed="${(S.decks||2)===n}">${n}</button>`).join('')}</div><p>${RARE(S.decks||2)} The game ends when the cards run out.</p></div>`;
-const pub=n=>`<div class="pub px s-pub"><div class="bar">${[0,1,2,3,4,5].slice(0,n).map(i=>`<span class="regular">${critter([i,0],'',0,i)}${px('cheers')}</span>`).join('')}</div></div>`;
+const hero=()=>`<div class="hero"><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i><h1 class="logo"><b>21</b><span>Sips</span></h1><div class="crew">${[4,0,1,3,2,5].map((a,i)=>`<span class="regular" style="--i:${i}">${critter([a,0],'',0,i,{3:{eyes:'shades'},1:{mug:1},5:{hat:'hatr'}}[i])}</span>`).join('')}</div><div class="bar"></div></div>`;
 function startScreen(){
   if(screen==='setup')return `<div class="set"><h1>One phone</h1><p>Put in everyone's names. Tap an animal to change it.</p>
     ${P().map(i=>`<div class="nm">${pickFace(i)}<input id="n${i}" aria-label="Player ${i+1} name" maxlength="14" autocomplete="off" value="${N(i)}">${two()?'':`<button data-a="rm" data-v="${i}" class="x" aria-label="Remove ${N(i)}">✕</button>`}</div>`).join('')}
@@ -75,7 +78,7 @@ function startScreen(){
     <label>Your name<input id="mname" maxlength="14" autocomplete="off" value="${esc(form.name)}"></label>
     <div class="panel"><h2>Got a code?</h2><input id="mcode" class="codein" aria-label="Game code" placeholder="BCDFG" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(form.code)}">${btn('join','Join the game',form.code?'go':'plain')}</div>
     <div class="panel"><h2>Starting it?</h2><p>You'll get a code to share with everyone else.</p>${btn('host','Start a new game',form.code?'plain':'go')}</div>${btn('home','Back','link')}</div>`;
-  return `${pub(6)}<div class="set home"><h1 class="logo"><span>21</span> Sips</h1><p>Get to 21. Miss, and you drink.</p>
+  return `${hero()}<div class="set home"><p class="mid">Get to 21. Miss, and you drink.</p>
     <button class="go mode" data-a="multi">${px('phone')}${px('phone')}<span><b>Multi phone</b>Everyone uses their own</span></button>
     <button class="plain mode" data-a="one">${px('phone')}<span><b>One phone</b>Pass it around</span></button>${btn('menu','How to play','link')}${SMALL}</div>`;
 }
@@ -138,7 +141,7 @@ function meHtml(v,enter){
   return `<div class="mine ${isNew&&t>21?'shake':''}">${fun}
     <div class="sum">${NET?face(v):''}${effects(v).map(badge).join('')}${meter(t)}<span class="tot ${t>21?'over':t===21?'hit':''}" aria-label="Total ${t}">${t}</span></div>
     <div class="hand${enter?' enter':''}${isNew?' new':''}" style="--n:${h.length}">${h.map(card).join('')}</div>
-    ${canPlay(v)?`<div class="sps">${S.sp[v].map(k=>`<button class="spc" data-a="card" data-v="${k}">${px(k)}<b>${CARDS[k][0]}</b></button>`).join('')}${healers(v)&&!healed(v)?`<button class="spc heal" data-a="cure">${px('healer')}<b>Healer${healers(v)>1?' x'+healers(v):''}</b></button>`:''}</div>`:''}
+    ${canPlay(v)?`<div class="sps n${S.sp[v].length+(healers(v)&&!healed(v)?1:0)}">${S.sp[v].map(k=>`<button class="spc k-${k}" data-a="card" data-v="${k}">${px(k)}<b>${CARDS[k][0]}</b></button>`).join('')}${healers(v)&&!healed(v)?`<button class="spc heal" data-a="cure">${px('healer')}<b>Healer${healers(v)>1?' x'+healers(v):''}</b></button>`:''}</div>`:''}
     ${fx?`<ul class="fx">${fx}</ul>`:''}</div>`;
 }
 function resultHtml(enter){
@@ -184,7 +187,7 @@ function actHtml(v){
 const tallyList=()=>`<div class="tal">${P().map(i=>({i,s:S.sum[i]})).sort((a,b)=>b.s-a.s).map(({i,s})=>`<div>${face(i)}<b>${N(i)}</b><span><b class="num">${s}</b><small>${amt(s)||pl(FULL-s,'sip')+' to a full drink'}</small></span></div>`).join('')}</div>`;
 
 /* ---- pop-ups ---- */
-const head=(i,t)=>`<div class="hd">${i}<h2>${t}</h2></div>`;
+const head=(i,t)=>`<div class="hd"><span class="glow">${i}</span><h2>${t}</h2></div>`;
 function sheet(m){announcing=m.k!=='mine';try{return sheetFor(m)}finally{announcing=0}}
 function sheetFor(m){
   const K=m.c&&CARDS[m.c],p=m.p,ic=m.c&&px(m.c,'pop');
@@ -264,6 +267,7 @@ const TUNES={ // [note in Hz, start, length, end note]
   gulp:[[180,.3,.09,320],[180,.5,.09,320],[180,.7,.09,320]], bell:[[1568,0,.5],[1245,0,.5],[1568,.55,.5],[1245,.55,.5],[1568,1.1,.8],[1245,1.1,.8]],
   finale:[[523,0,.12],[523,.14,.12],[523,.28,.12],[698,.42,.3],[587,.76,.12],[698,.9,.12],[880,1.04,.6]]};
 function sound(name){
+  if(name==='tick'&&!muted&&navigator.vibrate)try{navigator.vibrate(8)}catch(e){}
   if(muted||!ctx||ctx.state!=='running')return;
   for(const [f,at,len,to] of TUNES[name]){
     const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+at;
@@ -272,12 +276,15 @@ function sound(name){
     o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+len+.02);
   }
 }
+// a banner that sweeps across for the big moments, then gets out of the way
+function splash(text,c=''){const d=$('#splash');d.innerHTML='';d.innerHTML=`<div class="${c}"><b>${text}</b></div>`}
 function noises(pre,m,fresh){ // compare with the last thing drawn
   const now=pre?{ph:''}:{ph:S.ph,cards:cardsLeft(),end:S.ph!=='over'&&lastRound()};
   if(now.ph==='over'&&was.ph&&was.ph!=='over')sound('finale');
   else if(now.ph==='result'&&was.ph&&was.ph!=='result'){const t=P().map(total);sound('flip');sound(t.includes(21)?'win':t.some(x=>x>21)?'bust':'gulp')}
   else if(now.end&&was.ph&&!was.end)sound('bell');
   else if(was.ph&&now.cards<was.cards)sound('card');
-  was=now;
+  if(!pre){if(S.ph==='play'&&was.round!==S.round)splash(lastRound()?'Final round':'Round '+S.round);else if(S.ph==='last'&&was.ph==='play')splash('Last call!','blue');else if(S.ph==='result'&&was.ph&&was.ph!=='result')splash('Cards up!','red')}
+  now.round=pre?0:S.round;was=now;
   if(m&&fresh){const s={played:'special',healed:'chime',shot:'doom',rock:'thud',aimed:{death:'doom',boi:'chime',mates:'chime',cheers:'clink'}[m.c],coin:m.res&&'coin'}[m.k];if(s)sound(s)}
 }

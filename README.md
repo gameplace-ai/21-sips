@@ -17,4 +17,4 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves the files
 - `net.js`: multi phone
 - `sw.js`: gets the newest version whenever there is internet, and keeps a copy for when there isn't
 - `peerjs.min.js`: [PeerJS](https://peerjs.com) (MIT licence), which connects the phones to each other
-- `fonts/`: VT323 and Press Start 2P (SIL Open Font License)
+- `fonts/`: Nunito and Lilita One (SIL Open Font License)
