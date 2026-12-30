@@ -84,12 +84,12 @@ function calc(){
       else{out[o]+=own;why[o]+='. Plus '+own+' from '+R(p)}
     }
   }
-  // every separate 21 adds sips for everyone who is not in on it; one Auto 21 shared by mates is a single 21
+  // every separate 21 adds sips for everyone who does not have a 21 themselves; one Auto 21 shared by mates is a single 21
   const hits={};
   for(const p of P())if(t[p]===21)(hits[S.auto[p]?'card'+S.auto[p]:'hand'+p]||=[]).push(p);
   for(const who of Object.values(hits)){
-    const by=S.auto[who[0]]?S.auto[who[0]]-1:who[0],inOn=new Set(who.flatMap(p=>[p,...mated(p)]));
-    for(const p of P())if(!inOn.has(p)&&!blocked(p)){out[p]+=EXTRA;why[p]+='. Plus '+EXTRA+' from '+R(by)+"'s 21"}
+    const by=S.auto[who[0]]?S.auto[who[0]]-1:who[0];
+    for(const p of P())if(t[p]!==21&&!mated(p).some(o=>t[o]===21)&&!blocked(p)){out[p]+=EXTRA;why[p]+='. Plus '+EXTRA+' from '+R(by)+"'s 21"}
   }
   return{out,why,raw};
 }
