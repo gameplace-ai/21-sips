@@ -30,6 +30,15 @@ ykrk...k
 ..krrrrr
 ..kyyyyy
 ..kkkkkk`;
+const HALFHAT=`
+.yk..........ky.
+ykrk...kk...kbky
+.krrk.krbk.kbbk.
+.krrrkrrbbkbbbk.
+..krrrrrbbbbbk..
+..kyyyyyyyyyyk..
+..kkkkkkkkkkkk..`;
+const DYE={r:'#d6283b',b:'#5a5170',c:'#2f7fd6',w:'#ffffff'};
 const ART={
 koala:[{g:'#8d9aa8',l:'#c9d2da',p:'#f2a7b5',n:'#2b2530',q:'#8d9aa8'},`
 ........
@@ -343,14 +352,8 @@ kwwwwwww
 hatr:[{r:'#d6283b',y:'#ffc93c'},HAT],
 hatb:[{r:'#5a5170',y:'#ffc93c'},HAT],
 hatc:[{r:'#2f7fd6',y:'#ffc93c'},HAT],
-hat2:[{r:'#d6283b',b:'#5a5170',y:'#ffc93c'},`
-.yk..........ky.
-ykrk...kk...kbky
-.krrk.krbk.kbbk.
-.krrrkrrbbkbbbk.
-..krrrrrbbbbbk..
-..kyyyyyyyyyyk..
-..kkkkkkkkkkkk..`],
+// half hats: one joker colours the left side, a different one colours the right, white is still missing
+...Object.fromEntries(['rw','bw','cw','rb','rc','bc'].map(h=>['hat'+h,[{r:DYE[h[0]],b:DYE[h[1]],y:'#ffc93c'},HALFHAT]])),
 halo:[{y:'#ffe27a',w:'#fff'},`
 ...kkkkk
 ..kywwyy

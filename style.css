@@ -230,10 +230,10 @@ table{border-collapse:separate;border-spacing:0;background:#fff;border-radius:16
 .stages{display:flex;justify-content:space-between;background:#fff;border-radius:16px;padding:16px 12px 8px}.stages span{display:grid;justify-items:center}.stages .face{display:block}
 
 /* the end of the night */
-.over{padding:4px 14px 20px;display:grid;gap:11px}.ot{display:grid;justify-items:center;text-align:center;background:radial-gradient(closest-side,#ffc53166,transparent)}.ot h1{font:400 38px/1.1 var(--big);text-shadow:0 3px 0 #0007}.ot .px{animation:hop 1.3s ease-in-out infinite}
+.night{padding:4px 14px 20px;display:grid;gap:11px}.ot{display:grid;justify-items:center;text-align:center;background:radial-gradient(closest-side,#ffc53166,transparent)}.ot h1{font:400 38px/1.1 var(--big);text-shadow:0 3px 0 #0007}.ot .px{animation:hop 1.3s ease-in-out infinite}
 .award .ai{width:42px;height:42px}.award .s-crown{height:16px}.award .s-cloud{height:31px}.award .s-mug{height:38px}.award h3{margin:0;font-size:21px;color:#a35c05}.award .rt>b{font-size:18px}
 .aw{display:flex;gap:4px;padding-right:4px}.aw .face:nth-child(2){margin-left:-14px}
-.over>h2{margin-top:8px;font-size:26px}
+.night>h2{margin-top:8px;font-size:26px}
 
 /* big moments */
 #splash{position:fixed;inset:0;z-index:6;pointer-events:none;display:grid;place-items:center;overflow:hidden}
@@ -262,3 +262,32 @@ table{border-collapse:separate;border-spacing:0;background:#fff;border-radius:16
 .handover>.go{width:100%;max-width:560px;min-height:76px;font-size:30px;flex:none}
 @keyframes slidein{from{transform:translateX(100%)}}
 .onn{font:400 84px/1 var(--big);color:#c22537}
+
+/* playing: everyone else in a row, and your own hand as big as it can be */
+.pile{position:relative;width:34px;height:46px;flex:none;margin-left:2px}.pile .card{position:absolute;inset:0;width:32px;height:44px;border-radius:6px;box-shadow:inset 0 0 0 2px #fff,0 2px 4px #0007}.pile .card:nth-child(2){transform:translate(2px,-2px)}.pile .card:nth-child(3){transform:translate(4px,-4px)}
+header{gap:7px}.pile+.rd{padding-left:4px}
+.seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 8px 0;gap:3px}
+.seats.n1{grid-template-columns:minmax(0,220px);justify-content:center}.seats.n2{grid-template-columns:repeat(2,minmax(0,150px));justify-content:center}.seats.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.seats.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.seats.n6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.seat{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0;padding:6px 2px 5px;border-radius:18px;background:none;box-shadow:none;color:#fff;line-height:1.15}
+.seat .face{width:48px;height:48px}.seats.n1 .face,.seats.n2 .face{width:64px;height:64px}.seat .tall{margin-top:12px}.seat .tall:has(.up){margin-top:24px}
+.seat>b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;margin-top:3px}
+.seat .cnt{font-size:14px}.seat .bs{justify-content:center;gap:3px;margin-top:2px}.seat .badge{padding:1px 4px;font-size:13px}.seat .badge .px{width:16px;height:16px}.more{font-size:13px;opacity:.85}
+.seat.on{background:#ffffff14;box-shadow:inset 0 0 0 2.500px var(--sun)}.seat.on .face{animation:hop .8s ease-in-out infinite}
+.n4~.log,.n5~.log,.n6~.log{display:block}.log{padding:6px 16px 0;font-size:14px}
+.ask{display:flex;align-items:center;gap:14px;min-height:98px}.line{flex:1}.line h2{font-size:29px;line-height:1.02;overflow-wrap:anywhere}.line p{font-size:16px;line-height:1.22;margin-top:4px;opacity:.95}
+.ask .face{width:54px;height:54px;align-self:flex-end;margin-bottom:8px}
+.dial{position:relative;width:98px;height:98px;border-radius:50%;flex:none;display:grid;place-items:center;--c:#7be05a;background:conic-gradient(var(--c) calc(var(--f)*1turn),#ffffff1f 0);box-shadow:0 6px 16px #0006}
+.dial::before{content:"";position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#45170e,#230a06)}.dial .tot{position:relative;font-size:48px}
+.dial.hit{--c:var(--sun)}.dial.hit .tot{color:var(--sun)}.dial.bust{--c:#ff5a50}.dial.bust .tot{color:#ff9d92}
+.mine{gap:11px;padding:13px 16px 8px}
+.mine .hand{--cw:108px;--w:calc(min(100vw,600px) - 32px);justify-content:center;padding:0}
+.mine .card{flex:0 0 var(--cw);width:var(--cw);height:calc(var(--cw)*1.39);border-radius:15px;margin-right:min(7px,calc((var(--w) - var(--cw)*var(--n))/var(--g)))}.mine .card:last-child{margin-right:0}
+.mine .card b{font-size:42px;left:10px;top:7px;letter-spacing:-.03em}.mine .card svg{width:58px;height:58px;right:10px;bottom:10px}.mine .card.odd .px{width:80px;height:80px}
+.mine .sps,.mine .sps.n1,.mine .sps.n2,.mine .sps.n3{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.mine .sps.n1{grid-template-columns:minmax(0,34%);justify-content:center}.mine .sps.n2{grid-template-columns:repeat(2,minmax(0,34%));justify-content:center}
+.mine .spc,.mine .n3 .spc{flex-direction:column;justify-content:flex-start;gap:6px;text-align:center;min-height:112px;padding:9px 4px 10px;font-size:14.500px}.mine .spc .px,.mine .n3 .spc .px{width:54px;height:54px;border-radius:11px}
+.enter>.card{animation-name:fromdeck}.new>.card:last-child{animation:fromdeck .45s var(--ease)}
+@keyframes fromdeck{from{transform:translate(calc(-46vw + 10px),-330px) scale(.3) rotate(-30deg)}}
+.pass .ask{justify-content:center;gap:14px;min-height:0;max-width:330px}.bigbell{width:52px;height:52px;transform-origin:top;animation:ring 1s ease-in-out infinite}
+@media(max-height:775px){.mine{gap:9px;padding-top:11px}.mine .hand{--cw:98px}.mine .spc,.mine .n3 .spc{min-height:98px;padding:8px 4px 9px;gap:5px}.mine .spc .px,.mine .n3 .spc .px{width:46px;height:46px}.ask{min-height:92px}}
+@media(max-height:700px){.mine .hand{--cw:92px}.mine .card b{font-size:36px}.mine .card svg{width:48px;height:48px}.mine .spc,.mine .n3 .spc{min-height:92px}.mine .spc .px,.mine .n3 .spc .px{width:40px;height:40px}.dial{width:84px;height:84px}.dial .tot{font-size:41px}.ask{min-height:84px}}
+@media(max-width:350px){.mine .hand{--cw:86px}.line h2{font-size:25px}.seat .face{width:42px;height:42px}}
