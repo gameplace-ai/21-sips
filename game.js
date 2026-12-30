@@ -15,6 +15,7 @@ curse:['The full drink curse','Finish half a drink in 30 seconds, twice, for 6 s
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const deck=()=>shuf([...Array(104).keys()].map(i=>i%52));
 const FULL=30; // sips in a full drink
+const EXTRA=3; // sips each 21 adds for everyone else
 const fresh=n=>({v:2,ph:'setup',names:n||['Player 1','Player 2'],q:[]});
 let S=fresh(), tick, isNew, screen='home';
 let NET=null; // multi phone: {role,code,me,token,name,...}, null when sharing one phone
@@ -67,6 +68,13 @@ function calc(){
       else{out[o]+=raw[p];why[o]+='. Plus '+raw[p]+' from '+R(p)}
     }
   }
+  // every separate 21 adds sips for everyone who is not in on it; one Auto 21 shared by mates is a single 21
+  const hits={};
+  for(const p of P())if(t[p]===21)(hits[S.auto[p]?'card'+S.auto[p]:'hand'+p]||=[]).push(p);
+  for(const who of Object.values(hits)){
+    const by=S.auto[who[0]]?S.auto[who[0]]-1:who[0],inOn=new Set(who.flatMap(p=>[p,...mated(p)]));
+    for(const p of P())if(!inOn.has(p)&&!S.safe[p]&&!S.saved[p]){out[p]+=EXTRA;why[p]+='. Plus '+EXTRA+' from '+R(by)+"'s 21"}
+  }
   return{out,why,raw};
 }
 const up=(k,p,n)=>S[k][p]=Math.max(S[k][p],n);
@@ -93,7 +101,7 @@ function play(p,k){
   const T=[p,...mated(p)],name=CARDS[k][0];
   S.msg=R(p)+' played '+name+'.';(S.log=S.log||[]).push(S.msg);
   if(S.death){S.q.push({k:'shot',c:k,o:S.death.to,safe:!!S.safe[S.death.to]});return}
-  if(k==='auto')T.forEach(t=>S.auto[t]=1);
+  if(k==='auto')T.forEach(t=>S.auto[t]=p+1); // whose card it was
   if(k==='safe')T.forEach(t=>up('safe',t,3));
   if(k==='boi'||k==='cheers')T.forEach(t=>aim(k,t));
   if(k==='mates'||k==='death'||(k==='rock'&&two()))aim(k,p);
@@ -210,7 +218,7 @@ function sheet(m){
     if(m.end){const s=Math.max(0,Math.ceil((m.end-Date.now())/1000));return `<h2>${N(p)}: ${l.toLowerCase()}</h2><div class="num" id="tick">${s}</div>${btn('done','Finished it','go')}${btn('fail',"Didn't make it")}`}
     return `<h2>${m.again?l:'The full drink curse'}</h2><p>${N(p)}: ${m.again?'half a drink in 30 seconds for 3 safe rounds.':m.n?'one down. Take a breather and start the second half when you are ready.':'finish half a drink in 30 seconds, twice, for 6 safe rounds.'} Water or soft drink counts.</p>${btn('time','Start 30 seconds','go')}${m.n||m.again?btn('fail','Give up'):btn('close','Skip it, no penalty')}`}
   case'tally':return `<h2>Sips so far</h2><div class="two">${P().map(i=>`<div><p style="text-align:center"><b>${N(i)}</b></p><div class="num">${S.sum[i]}</div><p style="text-align:center">${amt(S.sum[i])||pl(FULL-S.sum[i],'sip')+' to a full drink'}</p></div>`).join('')}</div><p class="small">Counts finished rounds only. Shots and curse drinks are not included.</p>${btn('close','Keep playing','go')}${!NET||NET.role==='host'?btn('reset',NET?'End game, back to the lobby':'End game and start over'):''}`;
-  case'menu':return `<h2>Rules</h2><dl><dt>Over 21</dt><dd>Double the amount you are over, in sips. 23 is 4 sips.</dd><dt>Under 21</dt><dd>1 sip.</dd><dt>Exactly 21</dt><dd>No sips.</dd><dt>Hidden hands</dt><dd>You only see your own cards, ${NET?'on your phone':'on your turn'}. Everyone else sees how many you have taken, not your total. All hands flip at the end of the round.</dd><dt>Cards</dt><dd>Aces are 1 or 11. Jack, queen and king are 10.</dd><dt>Counting rounds</dt><dd>The round you play a special card in counts as the first one. Safe beats doubled.</dd><dt>Full drink</dt><dd>30 sips is a full drink. There is no limit on sips.</dd></dl><h2>Special cards</h2><dl>${Object.values(CARDS).map(c=>`<dt>${c[0]}</dt><dd>${c[1]}</dd>`).join('')}</dl>${btn('close','Back to the game','go')}${NET?btn('leave',NET.role==='host'?'Close this game for everyone':'Leave this game'):''}`;
+  case'menu':return `<h2>Rules</h2><dl><dt>Over 21</dt><dd>Double the amount you are over, in sips. 23 is 4 sips.</dd><dt>Under 21</dt><dd>1 sip.</dd><dt>Exactly 21</dt><dd>No sips for you, and 3 extra for everyone else. Each 21 counts, so two of them is 6 extra. Safe players skip these, and they are never doubled.</dd><dt>Hidden hands</dt><dd>You only see your own cards, ${NET?'on your phone':'on your turn'}. Everyone else sees how many you have taken, not your total. All hands flip at the end of the round.</dd><dt>Cards</dt><dd>Aces are 1 or 11. Jack, queen and king are 10.</dd><dt>Counting rounds</dt><dd>The round you play a special card in counts as the first one. Safe beats doubled.</dd><dt>Full drink</dt><dd>30 sips is a full drink. There is no limit on sips.</dd></dl><h2>Special cards</h2><dl>${Object.values(CARDS).map(c=>`<dt>${c[0]}</dt><dd>${c[1]}</dd>`).join('')}</dl>${btn('close','Back to the game','go')}${NET?btn('leave',NET.role==='host'?'Close this game for everyone':'Leave this game'):''}`;
   }
 }
 /* ---------- multi phone ----------
