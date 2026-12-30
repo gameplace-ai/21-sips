@@ -38,7 +38,7 @@ const card=(c,i=0)=>{if(c>51)return `<span class="card odd" style="--i:${i}" rol
 const BACK='<span class="card back"></span>';
 const amt=n=>{const d=Math.floor(n/FULL),l=n%FULL;return d?pl(d,'full drink')+(l?' + '+pl(l,'sip'):''):''};
 const pint=n=>`<svg class="pint" viewBox="0 0 48 56" role="img" aria-label="${amt(n)||pl(n,'sip')}"><defs><linearGradient id="beer" x1="0" x2="1"><stop offset="0" stop-color="#ffc62e"/><stop offset=".55" stop-color="#ffab12"/><stop offset="1" stop-color="#d97a06"/></linearGradient><clipPath id="glass"><path d="M6 5h36l-4 44a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z"/></clipPath></defs><path d="M4 3h40l-4.300 47a4 4 0 0 1-4 3.700H12.300a4 4 0 0 1-4-3.700z" fill="#8fb4bf55"/><g clip-path="url(#glass)"><g class="fill" style="--y:${Math.min(1,n/FULL)*46}px"><path d="M-48 11q12-4 24 0t24 0 24 0 24 0v60h-96z" fill="url(#beer)"/><path class="foam" d="M-48 9q12-4 24 0t24 0 24 0 24 0v5q-12 4-24 0t-24 0-24 0-24 0z" fill="#fffaf0"/></g></g><path d="M12 9l2.500 36" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/><path d="M4 3h40l-4.300 47a4 4 0 0 1-4 3.700H12.300a4 4 0 0 1-4-3.700z" fill="none" stroke="#5d7f8a" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
-const SMALL='<p class="small">18+ only. Water or soft drink works for any sip, anyone can pass, and nobody drives after.</p>';
+const SMALL='<p class="small mid">18+ or 21+ only</p>';
 // whose cards this screen may show: -1 means nobody has said they are holding the phone
 const viewer=()=>NET?NET.me:S.ph==='play'&&S.eye===S.turn?S.turn:-1;
 
@@ -69,7 +69,9 @@ const effectList=p=>effects(p).map(e=>`<li class="${e.bad?'bad':''}">${e.i==='x2
 /* ---- start screens ---- */
 const RARE=n=>['','A shorter game. Hides a pair of red jokers and 1 healer.','Hides a pair of red jokers, a pair of black jokers and 2 healers.','Hides red, black and blue joker pairs, and 3 healers.'][n];
 const deckPick=()=>`<div class="panel decks"><h2>How many decks?</h2><div>${[1,2,3].map(n=>`<button data-a="decks" data-v="${n}" class="${(S.decks||2)===n?'go':'plain'}" aria-pressed="${(S.decks||2)===n}">${n}</button>`).join('')}</div><p>${RARE(S.decks||2)} The game ends when the cards run out.</p></div>`;
-const hero=()=>`<div class="hero"><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i><h1 class="logo"><b>21</b><span>Sips</span></h1><div class="crew">${[4,0,1,3,2,5].map((a,i)=>`<span class="regular" style="--i:${i}">${critter([a,0],'',0,i,{3:{eyes:'shades'},1:{mug:1},5:{hat:'hatr'}}[i])}</span>`).join('')}</div><div class="bar"></div></div>`;
+const bit=(k,c='')=>`<i class="s-l-${k} ${c}" style="--w:${LOGO[k][0]};--h:${LOGO[k][1]}"></i>`;
+const logo=()=>`<h1 class="logo" aria-label="21 Sips"><span class="n2">${bit('two')}${bit('face2')}${bit('lids2','lids')}<u></u></span><span class="n1">${bit('one')}${bit('face1')}${bit('lids1','lids')}<i class="s-hatr cap" style="--w:16;--h:7"></i></span>${[0,1,2,3].map(n=>`<span class="s" style="--i:${n};--up:${[1,4,2,6][n]}">${bit('sip'+n)}</span>`).join('')}</h1>`;
+const hero=()=>`<div class="hero"><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i>${logo()}<div class="crew">${[4,0,1,3,2,5].map((a,i)=>`<span class="regular" style="--i:${i}">${critter([a,0],'',0,i,{3:{eyes:'shades'},1:{mug:1},5:{hat:'hatr'}}[i])}</span>`).join('')}</div><div class="bar"></div></div>`;
 function startScreen(){
   if(screen==='setup')return `<div class="set"><h1>One phone</h1><p>Put in everyone's names. Tap an animal to change it.</p>
     ${P().map(i=>`<div class="nm">${pickFace(i)}<input id="n${i}" aria-label="Player ${i+1} name" maxlength="14" autocomplete="off" value="${N(i)}">${two()?'':`<button data-a="rm" data-v="${i}" class="x" aria-label="Remove ${N(i)}">✕</button>`}</div>`).join('')}
