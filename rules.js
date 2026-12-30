@@ -89,12 +89,12 @@ function calc(){
   }
   for(const p of P()){
     const j=jokers(p),own=raw[p]+(blocked(p)?0:j.sips);
-    if(j.n)why[p]+=blocked(p)?'. Dodged '+(j.n>1?j.n+' jokers':'a joker'):`. Plus ${j.sips} for ${j.match?'a matching joker':j.n>1?j.n+' jokers':'a joker'}`;
+    if(j.n)why[p]+=blocked(p)?'. Dodged '+(j.n>1?j.n+' jokers':'a joker'):`. +${j.sips} for ${j.match?'a matching joker':j.n>1?j.n+' jokers':'a joker'}`;
     out[p]+=own;
     if(S.cheers[p]&&own){
       const o=S.cheers[p].to;
       if(blocked(o))why[o]+='. Dodged '+R(p)+"'s Cheers moite";
-      else{out[o]+=own;sent[p]+=own;why[o]+='. Plus '+own+' from '+R(p)}
+      else{out[o]+=own;sent[p]+=own;why[o]+='. +'+own+' from '+R(p)}
     }
   }
   // every separate 21 adds sips for everyone who does not have a 21 themselves; one Auto 21 shared by mates is a single 21
@@ -102,7 +102,7 @@ function calc(){
   for(const p of P())if(t[p]===21)(hits[S.auto[p]?'card'+S.auto[p]:'hand'+p]||=[]).push(p);
   for(const who of Object.values(hits)){
     const by=S.auto[who[0]]?S.auto[who[0]]-1:who[0];
-    for(const p of P())if(t[p]!==21&&!mated(p).some(o=>t[o]===21)&&!blocked(p)){out[p]+=EXTRA;sent[by]+=EXTRA;why[p]+='. Plus '+EXTRA+' from '+R(by)+"'s 21"}
+    for(const p of P())if(t[p]!==21&&!mated(p).some(o=>t[o]===21)&&!blocked(p)){out[p]+=EXTRA;sent[by]+=EXTRA;why[p]+='. +'+EXTRA+' from '+R(by)+"'s 21"}
   }
   return{out,why,raw,sent};
 }
