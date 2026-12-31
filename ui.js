@@ -93,7 +93,7 @@ const effectList=p=>effects(p).map(e=>`<li class="${e.bad?'bad':''}">${e.i==='x2
 /* ---- start screens ---- */
 const RARE=n=>['','Contains: 1 pair of red jokers and 1 healer. A shorter game.','Contains: 1 pair of red jokers, 1 pair of black jokers and 2 healers.','Contains: 1 pair each of red, black and blue jokers, and 3 healers.'][n];
 const deckPick=()=>`<div class="panel decks"><h2>How many decks?</h2><div>${[1,2,3].map(n=>`<button data-a="decks" data-v="${n}" class="${(S.decks||2)===n?'go':'plain'}" aria-pressed="${(S.decks||2)===n}">${n}</button>`).join('')}</div><p>${RARE(S.decks||2)} The game ends when the cards run out.</p></div>`;
-const housePick=()=>`<button class="panel house" data-a="five" role="switch" aria-checked="${!!S.five}"><span><b>House rule: 5 cards saves you</b>Get 5 cards without busting and you skip every punishment that round. Jokers and healers don't count as cards.</span><i class="sw"></i></button>`;
+const housePick=()=>`<button class="panel house" data-a="five" role="switch" aria-checked="${!!S.five}"><span><small>House rule</small><b>5 cards saves you</b>Get 5 cards without busting and you skip every punishment that round. Jokers and healers don't count as cards.</span><i class="sw"></i></button>`;
 const packPick=()=>`<div class="panel decks"><h2>How many packs?</h2><div>${[1,2].map(n=>`<button data-a="packs" data-v="${n}" class="${packs()===n?'go':'plain'}" aria-pressed="${packs()===n}">${n}</button>`).join('')}</div><p><b>Shuffle in:</b></p><ul class="fx dark"><li>${px('jokerr')}<span>${packs()<2?'Both jokers. They count as a matching pair.':'All 4 jokers. Mark 2 of them with a pen, so you have a plain pair and a marked pair.'}</span></li><li>${px('healer')}<span>${packs()<2?'1 healer. Any spare card will do.':'2 healers. Any spare cards will do.'}</span></li></ul></div>`;
 const bit=(k,c='')=>`<i class="s-l-${k} ${c}" style="--w:${LOGO[k][0]};--h:${LOGO[k][1]}"></i>`;
 const logo=()=>`<h1 class="logo" aria-label="21 Sips"><span class="n2">${bit('two')}${bit('face2')}${bit('lids2','lids')}<u></u></span><span class="n1">${bit('one')}${bit('face1')}${bit('lids1','lids')}<i class="s-hatr cap" style="--w:16;--h:7"></i></span>${[0,1,2,3].map(n=>`<span class="s" style="--i:${n};--up:${[1,4,2,6][n]}">${bit('sip'+n)}</span>`).join('')}</h1>`;
@@ -107,9 +107,9 @@ function startScreen(){
     <div class="panel"><h2>Got a code?</h2><input id="mcode" class="codein" aria-label="Game code" placeholder="BCDFG" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(form.code)}">${btn('join','Join the game',form.code?'go':'plain')}</div>
     <div class="panel"><h2>Starting it?</h2><p>You'll get a code to share with everyone else.</p>${btn('host','Start a new game',form.code?'plain':'go')}</div>${btn('home','Back','link')}</div>`;
   return `${hero()}<div class="set home"><p class="mid">Get to 21. Miss, and you drink.</p>
-    <button class="go mode" data-a="multi">${px('phone')}${px('phone')}<span><b>Multi phone</b>Everyone uses their own</span></button>
-    <button class="plain mode" data-a="one">${px('phone')}<span><b>One phone</b>Pass it around</span></button>
-    <button class="plain mode" data-a="realc"><i class="rcards"><u></u><u></u></i><span><b>Real cards</b>Play with your own deck</span></button>${btn('menu','How to play','link')}${SMALL}</div>`;
+    <button class="go mode" data-a="multi"><i class="mi">${px('phone')}${px('phone')}</i><span><b>Multi phone</b>Everyone uses their own</span></button>
+    <button class="plain mode" data-a="one"><i class="mi">${px('phone')}</i><span><b>One phone</b>Pass it around</span></button>
+    <button class="plain mode" data-a="realc"><i class="mi"><i class="rcards"><u></u><u></u></i></i><span><b>Real cards</b>Play with your own deck</span></button>${btn('menu','How to play','link')}${SMALL}</div>`;
 }
 function lobbyScreen(){
   const host=NET.role==='host',ready=S.ph==='lobby';
@@ -328,7 +328,7 @@ function render(){
   isNew=0;fit();
   const m=currentSheet();
   const pass=!NET&&!S.real&&!m&&S.ph==='play'&&viewer()<0;
-  const fresh=put('#over',pass?handover():m?`<div class="veil"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${sheet(m)}</div></div>`:'');
+  const fresh=put('#over',pass?handover():m?`<div class="veil"><div class="pub" aria-hidden="true"><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i></div><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${sheet(m)}</div></div>`:'');
   $('#app').inert=!!m||pass;
   if(pass&&fresh)$('.handover').focus({preventScroll:true});
   if(m&&fresh)$('.sheet').focus({preventScroll:true});
