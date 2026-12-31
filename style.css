@@ -363,3 +363,16 @@ td .px{width:24px;height:22px;vertical-align:-5px}
 .reel::after{content:'';position:absolute;inset:7px;border-radius:20px;background:linear-gradient(#0b2a33e0,transparent 26% 74%,#0b2a33e0)}
 .landed.late1{animation-delay:2.1s}
 .giant .cloud{top:-4%;right:-32%}
+/* playing with a real deck */
+.rcards{position:relative;width:58px;height:44px;flex:none}.rcards u{position:absolute;width:28px;height:40px;left:8px;top:2px;border-radius:5px;background:#fff;box-shadow:inset 0 0 0 2px #14262e,0 2px 4px #0004;transform:rotate(-9deg)}.rcards u+u{left:23px;transform:rotate(9deg);background:linear-gradient(135deg,#e8404a,#a81932);box-shadow:inset 0 0 0 2px #14262e,inset 0 0 0 4px #fff,0 2px 4px #0004}
+.left.gone{display:none}.fx.dark{margin:0;padding:0}.decks .fx{color:var(--ink)}
+.rt1{text-align:center;max-width:340px;display:grid;gap:7px}.rt1 h2{font-size:31px;line-height:1.05}.rt1 p{font-size:17px;line-height:1.3}.rt1 .tip{color:#ffd98a;font-weight:700}.real .flipper small{font:600 15px/1.25 Barlow,sans-serif;margin-top:-8px;max-width:210px;text-align:center}
+.count{display:grid;gap:12px;padding:14px;align-content:start}.cw{display:flex;align-items:center;gap:16px}.cw .face.mid{margin:0}.cw .face.mid{width:66px;height:66px}.cw .face.tall{margin-top:26px}.cw h2{font-size:29px;line-height:1.05;overflow-wrap:anywhere}.cw p{opacity:.85}
+.count .panel{gap:10px;padding:14px}.togs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tog{display:flex;align-items:center;gap:8px;min-height:50px;padding:7px 10px;border-radius:15px;background:#ffffff1c;color:#fff;box-shadow:inset 0 0 0 2px #ffffff30;font-size:16px;text-align:left;line-height:1.15}.tog span{flex:1}.tog .px{width:30px;height:30px}.tog[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 3px var(--sun)}
+.tick{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff70;flex:none}.tog[aria-pressed=true] .tick{background:var(--sun);box-shadow:none}.onn5{font:400 28px/1 var(--big);width:30px;text-align:center}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:9px}.pads button{font:400 27px/1 var(--big);min-height:62px}.pl{font-size:16px}.over button{min-height:54px}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%}
+.count{gap:9px;padding:6px 14px 0}.count .warn{color:var(--ink);font-size:16px;padding:8px 12px;margin:0}.count .panel{gap:8px;padding:10px 12px}.cw .face.mid{width:58px;height:58px}
+.togs{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}.togs:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}.tog{min-height:44px;padding:5px 9px}.tick{width:18px;height:18px}
+.count .pads button{min-height:54px;font-size:25px}.count .over{gap:7px}.count .over button{min-height:48px;padding:5px 0 9px}.ph-count #act{padding-top:4px}
+.col{display:grid;gap:9px;width:100%}.col .two button{min-height:46px;font-size:17px}
+.fit1 .count .pl{display:none}.fit1 .count{gap:7px}.fit2 .count .over button{min-height:40px;padding:3px 0 7px}.fit2 .count .pads button{min-height:46px}.fit2 .tog{min-height:38px;font-size:15px}.fit3 .cw .face.mid{width:46px;height:46px}.fit3 .cw h2{font-size:25px}.fit4 .count .over small{display:none}.fit4 .count .panel>p{display:none}

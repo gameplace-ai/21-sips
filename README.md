@@ -3,6 +3,7 @@
 A drinking card game based on 21, for 2 to 6 players. Runs in any phone browser.
 
 - **One phone:** pass it around the table. Works without internet once it has been opened.
+- **Real cards:** play with your own deck. The phone deals the special cards and works out who drinks.
 - **Multi phone:** one person starts a game and shares the code. Everyone sees only their own cards. Needs internet.
 
 **House rule (off by default):** 5 cards without busting saves you from every punishment that round. Jokers and healers don't count as cards.
