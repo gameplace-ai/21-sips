@@ -182,7 +182,7 @@ function play(p,k){
     T.forEach(t=>S.wc[t]=1);
     if(secret())S.q.push({k:'played',p,c:k,T,shh});else T.forEach(t=>S.auto[t]||S.q.push({k:'recount',p:t}));
   }else if(k==='wild')T.forEach(t=>S.q.push({k:'wild',p:t}));
-  if(k==='curse')T.forEach(t=>S.q.push({k:'curse',p:t,n:0,again:0}));
+  if(k==='curse')T.forEach(t=>S.q.push({k:'curse',p:t,n:0,again:0,by:p}));
   if(['auto','safe'].includes(k))S.q.push({k:'played',p,c:k,T,shh});
 }
 // cards that need a target: with two players it can only be the other one
@@ -232,6 +232,13 @@ const A={
   fail(){const m=S.q[0];delete m.end;delete m.up;
     if(m.again){up('dbl',m.p,6);m.over='Doubled for 6 rounds.'}
     else{up('dbl',m.p,3);m.fail=1}},
+  // backing out before the clock has started is not a failure. The card goes back in your hand,
+  // or if it was the last chance, you just keep the punishment you already had
+  uncurse(){
+    const m=S.q.shift();if(m.again||m.by!==m.p)return;
+    S.q=S.q.filter(x=>!(x.k==='curse'&&x.by===m.p));S.sp[m.p].push('curse');
+    const l=S.log||[];if((l[l.length-1]||'').includes(CARDS.curse[0]))l.pop();
+  },
   again(){Object.assign(S.q[0],{again:1,fail:0})},
   card(c){S.q=[{k:'card',p:S.turn,c}]}, who(p){S.q=[{k:'who',p:+p}]},
   cure(){S.q=[{k:'cure',p:S.turn}]}, heal(){const p=S.q.shift().p;if(useHealer(p))S.q.push({k:'healed',p,T:[p],shh:secret()})},
