@@ -6,7 +6,7 @@ auto:['Auto 21','Your hand becomes 21, whatever you are holding.'],
 boi:['Guess what boiiii','Save a mate! Pick someone else, and they get no punishment this round.'],
 rock:['Rock off','Rock, paper, scissors against someone you pick. Winner gets 3 safe rounds, loser gets double on their next punishment.'],
 safe:['3 rounds safe','No punishments for 3 rounds.'],
-coin:['Flip a coin','The next player flips. Heads: safe for 3 rounds. Tails: doubled for 3 rounds.'],
+coin:['Flip a coin','The next player flips. Shield: safe for 3 rounds. x2: doubled for 3 rounds.'],
 wild:['1-5 wild card','Add or subtract any number from 1 to 5.'],
 mates:['Mates Rates 2.0','Pick a mate. For 5 rounds, any special card or 21 either of you gets counts for both.'],
 cheers:['Cheers moite','Pick someone. For 5 rounds, any punishment you get, they get too.'],
@@ -85,7 +85,7 @@ function dealSpecials(){
   return h.some(x=>x[0]===x[1])?dealSpecials():h;
 }
 function start(){
-  S.hand=null;S.st=null;S.jok=P().map(()=>[]);S.heal=Z();
+  S.first=Math.floor(Math.random()*S.names.length);S.hand=null;S.st=null;S.jok=P().map(()=>[]);S.heal=Z();
   Object.assign(S,{ph:'play',round:0,deck:[],sp:dealSpecials(),safe:Z(),dbl:Z(),next:Z(),cheers:Z(),mates:[],death:0,sum:Z(),q:[]});
   deal();
 }
@@ -94,7 +94,7 @@ function deal(){
   S.hand=P().map(()=>[]);S.rare=0;
   if(!S.round)S.deck=deck();
   Object.assign(S,{round:S.round+1,cure:Z(),adj:Z(),auto:Z(),saved:Z(),hush:[],ended:0,ph:'play',eye:-1,log:[]});
-  S.turn=(S.round-1)%S.names.length;
+  S.turn=((S.first||0)+S.round-1)%S.names.length; // a random player starts the game, then the start moves along one each round
   for(let i=0;i<2;i++)P().forEach(draw);
   S.msg=R(S.turn)+' goes first this round.';
 }
@@ -191,7 +191,7 @@ function hitWith(c,p,o){
 }
 const A={
   one(){screen='setup'}, multi(){screen='multi'}, home(){screen='home'},
-  start(){S.names=P().map(i=>$('#n'+i).value.trim().slice(0,14)||'Player '+(i+1));start()},
+  start(){S.names=P().map(i=>$('#n'+i).value.trim().slice(0,14)||'Player '+(i+1));start();S.q=[{k:'first',p:S.turn}]},
   add(){if(S.names.length>=6)return;const a=spareAnimal(),l=P().map(lookOf);S.names.push('Player '+(S.names.length+1));S.look=[...l,[a,0]]}, rm(i){S.look=P().map(lookOf);S.look.splice(i,1);S.names.splice(i,1);S.names=S.names.map((x,j)=>/^Player \d$/.test(x)?'Player '+(j+1):x)},
   pick(o){const m=S.q[0];S.q[0]=hitWith(m.c,m.p,+o)},
   hit(){isNew=1;draw(S.turn);const t=total(S.turn);S.msg=t>21?'You are over by '+(t-21)+'.':t===21?'You hit 21!':'You are on '+t+'.'},
@@ -217,6 +217,6 @@ const A={
   cure(){S.q=[{k:'cure',p:S.turn}]}, heal(){const p=S.q.shift().p;if(useHealer(p))S.q.push({k:'healed',p,T:[p],shh:secret()})},
   face(p){S.q=[{k:'animal',p:+p}]}, animal(a){const p=S.q.shift().p;setAnimal(p,+a)},
   menu(){S.q=[{k:'menu'}]}, tally(){S.q=[{k:'tally'}]},
-  replay(){start()}, decks(n){S.decks=+n}, five(){S.five=S.five?0:1},
+  replay(){start();S.q=[{k:'first',p:S.turn}]}, decks(n){S.decks=+n}, five(){S.five=S.five?0:1},
   reset(){S=fresh(S.names,P().map(lookOf),S.decks,S.five);screen='setup'}
 };

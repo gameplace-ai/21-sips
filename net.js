@@ -18,7 +18,7 @@ const waitingOn=()=>P().filter(p=>!S.rdy[p]&&!S.off[p]);
 /* ---- host: the referee ---- */
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const resetReady=()=>S.rdy=P().map(p=>S.ph==='last'&&!canPlay(p)?1:0);
-const INFO=m=>m.k==='played'||m.k==='healed'||m.k==='aimed'||(m.k==='coin'&&m.res)||(m.k==='curse'&&m.over);
+const INFO=m=>m.k==='first'||m.k==='played'||m.k==='healed'||m.k==='aimed'||(m.k==='coin'&&m.res)||(m.k==='curse'&&m.over);
 const LIVE=()=>S.ph==='play'||S.ph==='last'||S.ph==='result';
 const wildOk=n=>Number.isInteger(+n)&&Math.abs(+n)>0&&Math.abs(+n)<6;
 // a card played in the open gives everyone another chance to answer it. A secret one must not, or they would notice
@@ -55,7 +55,7 @@ const RULES={
   },
   decks:(p,n)=>!p&&S.ph==='lobby'&&[1,2,3].includes(+n)&&(S.decks=+n,1),
   five:p=>!p&&S.ph==='lobby'&&(A.five(),1),
-  deal(p){if(p||(S.ph!=='lobby'&&S.ph!=='over')||S.names.length<2)return;const o=S.off,n=S.nid;start();S.off=o;S.nid=n;S.notes=[];return 1},
+  deal(p){if(p||(S.ph!=='lobby'&&S.ph!=='over')||S.names.length<2)return;const o=S.off,n=S.nid;start();S.off=o;S.nid=n;S.notes=[];S.q=[{k:'first',p:S.turn}];return 1},
   reset(p){if(p)return;const o=S.off;const d=S.decks,f=S.five;S=lobby(S.names,S.nid,P().map(lookOf));S.decks=d;S.five=f;S.off=o;return 1},
   kick(p,x){x=+x;if(p||S.ph!=='lobby'||!(x>0)||!own(S.names,x))return;const c=NET.conns.get(NET.tokens[x]);if(c)c.send({t:'end',why:'You were removed from the game.'});dropSeat(x);return 1}
 };
