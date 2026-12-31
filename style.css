@@ -391,3 +391,13 @@ p,li,small{text-wrap:pretty}h1,h2,h3,.sheet>p,.pass p{text-wrap:balance}
 .reel{box-sizing:content-box;width:134px;margin:7px auto 5px;border:2px solid #a85f08;border-radius:22px;isolation:isolate;box-shadow:0 0 0 6px #ffc531,0 3px 0 6px #c9780c,0 9px 16px 5px #0004}
 .reel::after{inset:0;border-radius:0;box-shadow:inset 0 10px 14px #0007,inset 0 -10px 14px #0005}
 .reel .face{width:80px;height:80px}
+/* close-up fixes */
+.tight .rowr .cloud,.tight .rowr .mug,.tight .rowr .skull,.duo .cloud,.duo .mug{display:none} /* no room beside the name, and the row says it in words */
+.slide .knob{width:80px;padding-right:20px}.slide .knob .face{width:42px;height:42px}.slide .knob::after{right:9px}.slide .fill{width:calc(var(--x) + 80px)}.slide .lbl{left:94px}
+.sheet .glow:has(.up){padding-top:34px}.sheet .glow:has(.tall:not(:has(.up))){padding-top:6px}
+.award .ai.s-crown{width:44px;height:18px}.award .ai{flex:none}
+.tight .hand.sm .card{box-shadow:inset 0 0 0 1px #14262e26}
+.mine .face{margin-right:8px}.say .face{width:48px;height:48px}
+.set>[data-a=deal]{position:sticky;bottom:14px;z-index:3;box-shadow:inset 0 2px 0 #fff6cf,inset 0 -6px 0 var(--lip),0 18px 0 12px #071d25,0 -8px 18px 6px #071d25}
+.face .stars{left:0;top:-20%}.say .cloud{display:none}
+.award .ai.s-crown{width:42px;height:17px}

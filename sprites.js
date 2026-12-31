@@ -535,7 +535,9 @@ const pixels=(rows,pal)=>{
         const own={...pal},at=id+(n?'-'+n:'');
         if(coat)for(const k of FUR[id])own[k]=dye(pal[k],coat,pal[FUR[id][0]]);
         if(n)add(at,own);
-        const lid=keep=>rows.map((r,y)=>[...r].map((k,x)=>k==='e'&&keep(y,x)?'q':'.').join(''));
+        // a closed eye also repaints the fur around it, so no sliver of the eye shows at sizes that don't line up with the screen
+        const shut=(keep,y,x)=>rows[y]&&rows[y][x]==='e'&&keep(y,x);
+        const lid=keep=>rows.map((r,y)=>[...r].map((k,x)=>shut(keep,y,x)?'q':'.qe'.includes(k)?'.':[-1,0,1].some(a=>[-1,0,1].some(b=>shut(keep,y+a,x+b)))?k:'.').join(''));
         const eye=rows.findIndex(r=>r.includes('e'));
         const put=(name,rs)=>css+=`.s-${at}-${name}{background-image:url(${pixels(rs,own)})}`;
         put('lid',lid(()=>1));               // blinking
