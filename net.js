@@ -20,17 +20,26 @@ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const resetReady=()=>S.rdy=P().map(p=>S.ph==='last'&&!canPlay(p)?1:0);
 const INFO=m=>m.k==='played'||m.k==='healed'||m.k==='aimed'||(m.k==='coin'&&m.res)||(m.k==='curse'&&m.over);
 const LIVE=()=>S.ph==='play'||S.ph==='last'||S.ph==='result';
+const wildOk=n=>Number.isInteger(+n)&&Math.abs(+n)>0&&Math.abs(+n)<6;
+// a card played in the open gives everyone another chance to answer it. A secret one must not, or they would notice
+const reopen=(p,shh)=>{if(S.ph==='play')return;if(shh)S.rdy[p]=canPlay(p)?0:1;else resetReady()};
+const forMe=(m,p)=>!m.shh||m.T.includes(p);
 const RULES={
   hit:p=>S.ph==='play'&&S.turn===p&&!S.q.length&&total(p)<21&&S.deck.length&&(A.hit(),1),
   stand:p=>S.ph==='play'&&S.turn===p&&!S.q.length&&(endTurn(),1),
   // cards can be played right up to the next round, even once everyone knows who is drinking
-  play:(p,k)=>LIVE()&&!S.q.length&&S.sp[p].includes(k)&&(play(p,k),S.ph!=='play'&&resetReady(),1),
-  heal:p=>LIVE()&&!S.q.length&&useHealer(p)&&(S.q.push({k:'healed',p}),S.ph!=='play'&&resetReady(),1),
+  // a wild card arrives with its number already picked ('wild:-3'), so nobody sees the table waiting on you
+  play(p,v){
+    const [k,n]=String(v).split(':');
+    if(!LIVE()||S.q.length||!S.sp[p].includes(k)||(k==='wild'&&!wildOk(n)))return;
+    const shh=secret()&&QUIET.includes(k);play(p,k);if(k==='wild')A.wild(+n);reopen(p,shh);return 1;
+  },
+  heal:p=>LIVE()&&!S.q.length&&useHealer(p)&&(S.q.push({k:'healed',p,T:[p],shh:secret()}),reopen(p,secret()),1),
   ready:p=>(S.ph==='last'||S.ph==='result')&&(S.rdy[p]=1),
   pick:(p,o)=>S.q[0]?.k==='pick'&&S.q[0].p===p&&P().includes(+o)&&+o!==p&&(A.pick(+o),1),
   rock:(p,w)=>S.q[0]?.k==='rock'&&actors(S.q[0]).includes(p)&&actors(S.q[0]).includes(+w)&&(A.rock(+w),1),
   flip:p=>S.q[0]?.k==='coin'&&!S.q[0].res&&actors(S.q[0]).includes(p)&&(A.flip(),1),
-  wild:(p,n)=>S.q[0]?.k==='wild'&&S.q[0].p===p&&Number.isInteger(+n)&&Math.abs(+n)>0&&Math.abs(+n)<6&&(A.wild(+n),1),
+  wild:(p,n)=>S.q[0]?.k==='wild'&&S.q[0].p===p&&wildOk(n)&&(A.wild(+n),1),
   time:p=>curse(p,m=>!m.end&&!m.fail)&&(A.time(),1),
   done:p=>curse(p,m=>m.end)&&(A.done(),1),
   fail:p=>curse(p,m=>!m.fail)&&(A.fail(),1),
@@ -69,13 +78,14 @@ function referee(p,a,v){
   share();
 }
 function viewFor(p){ // what player p is allowed to know
-  const o={...S};
+  const o={...veil(S,p)};if(secret())delete o.hush;
   o.left=S.deck?S.deck.length:0;delete o.deck;delete o.rare;delete o.msg;delete o.eye;
   if(S.ph!=='lobby'){
-    o.sp=S.sp.map((h,i)=>i===p?h:h.map(()=>0));
-    if(S.ph!=='result'){o.hand=S.hand.map((h,i)=>i===p?h:h.map(()=>0));o.adj=S.adj.map((x,i)=>i===p?x:0)}
+    o.sp=o.sp.map((h,i)=>i===p?h:h.map(()=>0));
+    if(S.ph!=='result'){o.hand=o.hand.map((h,i)=>i===p?h:h.map(()=>0));o.adj=S.adj.map((x,i)=>i===p?x:0)}
   }
-  o.q=S.q.map(m=>m.end?{...m,left:m.end-Date.now()}:m);
+  if(S.notes)o.notes=S.notes.filter(n=>forMe(n.m,p));
+  o.q=S.q.map(m=>!forMe(m,p)||(m.k==='wild'&&m.p!==p&&secret())?{k:'busy',p:m.p}:m.end?{...m,left:m.end-Date.now()}:m);
   return o;
 }
 function share(){
@@ -219,6 +229,8 @@ function netTap(a,v){
     if(note){seen=note.id;return render()}
     if(L){L=null;return render()}
   }
+  if(a==='play'&&v==='wild'){L={k:'wild',p:NET.me,pre:1};return render()}
+  if(a==='wild'&&L&&L.pre){a='play';v='wild:'+v}
   if(a==='reset'||a==='play'||a==='animal'||a==='heal'||a==='stand')L=null;
   if(a==='animal')store('sips21animal',+v);
   if(NET.role==='host')return referee(0,a,v),render();
@@ -242,7 +254,7 @@ Object.assign(A,{
     NET={role:'guest',code:form.code,me:-1,token:rand(20,ABC),name:form.name.trim(),up:0};guestOpen();
   }
 });
-const nextNote=()=>NET&&S.notes&&S.notes.find(n=>n.id>seen);
+const nextNote=()=>NET&&S.notes&&S.notes.find(n=>n.id>seen&&forMe(n.m,NET.me));
 function currentSheet(){
   if(!NET)return S.q[0];
   if(S.ph==='setup'||S.ph==='lobby')return L=L&&L.k==='animal'&&S.ph==='lobby'?L:null;
@@ -252,6 +264,7 @@ function currentSheet(){
   if(L&&L.k==='cure'&&(!(S.ph==='play'||S.ph==='last')||!healers(NET.me)||healed(NET.me)))L=null;
   const n=nextNote();if(n)return n.m;
   if(S.q[0]&&actors(S.q[0]).includes(NET.me))return S.q[0];
+  if(L&&L.pre&&(!LIVE()||!S.sp[NET.me].includes('wild')))L=null;
   if(L&&L.k==='card'&&(!(S.ph==='play'||S.ph==='last')||!S.sp[NET.me].includes(L.c)))L=null;
   return L;
 }

@@ -47,8 +47,26 @@ const healers=p=>kept(p)+S.hand[p].filter(c=>c===54).length;         // plus any
 const healed=p=>!!(S.cure&&S.cure[p]);                               // used one this round
 function useHealer(p){
   if(!healers(p)||healed(p))return;
-  if(kept(p))S.heal[p]--;else S.hand[p].splice(S.hand[p].indexOf(54),1);
-  (S.cure=S.cure||Z())[p]=1;(S.log=S.log||[]).push(R(p)+' used a healer.');return 1;
+  const k=kept(p);
+  if(k)S.heal[p]--;else S.hand[p].splice(S.hand[p].indexOf(54),1);
+  (S.cure=S.cure||Z())[p]=1;
+  if(secret())hush({k:'heal',p,T:[p],kept:k?1:0});else (S.log=S.log||[]).push(R(p)+' used a healer.');return 1;
+}
+// Cards that would give your hand away stay secret until the flip: only you (and a mate they also count for) can tell.
+const QUIET=['auto','wild','safe'],secret=()=>S.ph==='play'||S.ph==='last';
+const hush=h=>(S.hush=S.hush||[]).push(h);
+// the table as player x should see it, with secretly played cards put back as if nothing had happened
+function veil(s,x){
+  const hs=(s.hush||[]).filter(h=>!h.T.includes(x));
+  if(!hs.length||(s.ph!=='play'&&s.ph!=='last'))return s;
+  const o={...s};for(const k of ['auto','safe','cure','heal'])o[k]=[...s[k]];o.sp=s.sp.map(a=>[...a]);o.hand=s.hand.map(a=>[...a]);
+  for(const h of [...hs].reverse()){ // newest first, so the oldest value is the one that ends up showing
+    if(h.k==='heal'){o.cure[h.p]=0;if(h.kept)o.heal[h.p]++;else o.hand[h.p].push(54);continue}
+    o.sp[h.p].push(h.k);
+    if(h.k==='auto')h.T.forEach(t=>o.auto[t]=0);
+    if(h.k==='safe')h.T.forEach(t=>o.safe[t]=h.was[t]);
+  }
+  return o;
 }
 // house rule, off unless switched on: 5 cards that count towards 21 without busting works like a healer. Jokers and healers don't count
 const FIVE=5,nums=p=>S.hand[p].filter(c=>c<52).length;
@@ -75,7 +93,7 @@ function deal(){
   S.jok=S.jok||P().map(()=>[]);S.heal=S.heal||Z();
   S.hand=P().map(()=>[]);S.rare=0;
   if(!S.round)S.deck=deck();
-  Object.assign(S,{round:S.round+1,cure:Z(),adj:Z(),auto:Z(),saved:Z(),ended:0,ph:'play',eye:-1,log:[]});
+  Object.assign(S,{round:S.round+1,cure:Z(),adj:Z(),auto:Z(),saved:Z(),hush:[],ended:0,ph:'play',eye:-1,log:[]});
   S.turn=(S.round-1)%S.names.length;
   for(let i=0;i<2;i++)P().forEach(draw);
   S.msg=R(S.turn)+' goes first this round.';
@@ -84,8 +102,8 @@ function calc(){
   const t=P().map(total),why=[],raw=Z(),out=Z(),sent=Z(); // sent: sips each player caused for others
   for(const p of P()){
     const n=t[p],m=mated(p).find(o=>t[o]===21);
-    if(n===21||m!==undefined){why[p]=n===21?'Hit 21':'Shares the 21 with '+R(m);continue}
-    raw[p]=n>21?(n-21)*2:1;why[p]=n>21?(n-21)+' over 21':'Under 21 on '+n;
+    if(n===21||m!==undefined){const by=S.auto[p]?' with Auto 21':S.adj[p]?` with a wild card (${S.adj[p]>0?'+':'-'}${Math.abs(S.adj[p])})`:'';why[p]=n===21?'Hit 21'+by+(healed(p)?'. Used a healer':''):'Shares the 21 with '+R(m);continue}
+    raw[p]=n>21?(n-21)*2:1;why[p]=n>21?(n-21)+' over 21':'Under 21 on '+n;if(S.adj[p])why[p]+=` (wild card ${S.adj[p]>0?'+':'-'}${Math.abs(S.adj[p])})`;
     if(healed(p)){raw[p]=0;why[p]+=', but healed'}
     else if(S.safe[p]){raw[p]=0;why[p]+=', but safe'}
     else if(S.saved[p]){raw[p]=0;why[p]+=', but saved by a mate'}
@@ -113,7 +131,7 @@ function calc(){
   const shots=Z();if(S.death&&S.rare&&!blocked(S.death.to))shots[S.death.to]=S.rare;
   return{out,why,raw,sent,shots};
 }
-const up=(k,p,n)=>S[k][p]=Math.max(S[k][p],n);
+const up=(k,p,n)=>{S[k][p]=Math.max(S[k][p],n);if(k==='safe')for(const h of S.hush||[])if(h.was)h.was[p]=Math.max(h.was[p],n)}; // anything won in the open shows, even over a secret one
 const canPlay=p=>S.sp[p].length||healers(p)&&!healed(p);
 const anySp=()=>P().some(canPlay);
 function settle(){S.r=calc();S.ph='result'}
@@ -148,16 +166,18 @@ function nextRound(){
 function play(p,k){
   S.q.shift();S.sp[p]=S.sp[p].filter(x=>x!==k);
   const T=[p,...mated(p)],name=CARDS[k][0];
-  S.msg=R(p)+' played '+name+'.';(S.log=S.log||[]).push(S.msg);
+  const shh=secret()&&QUIET.includes(k),was=[...S.safe];
+  S.msg=R(p)+' played '+name+'.';if(!shh)(S.log=S.log||[]).push(S.msg);
   if(k==='auto')T.forEach(t=>S.auto[t]=p+1); // whose card it was
   if(k==='safe')T.forEach(t=>up('safe',t,3));
+  if(shh)hush({k,p,T,...(k==='safe'?{was}:{})});
   if(k==='boi'||k==='cheers')T.forEach(t=>aim(k,t));
   if(k==='mates'||k==='death'||(k==='rock'&&two()))aim(k,p);
   else if(k==='rock')T.forEach(t=>aim(k,t));
   if(k==='coin')S.q.push({k:'coin',p,T});
   if(k==='wild')T.forEach(t=>S.q.push({k:'wild',p:t}));
   if(k==='curse')T.forEach(t=>S.q.push({k:'curse',p:t,n:0,again:0}));
-  if(['auto','safe'].includes(k))S.q.push({k:'played',p,c:k,T});
+  if(['auto','safe'].includes(k))S.q.push({k:'played',p,c:k,T,shh});
 }
 // cards that need a target: with two players it can only be the other one
 function aim(c,p){two()?S.q.push(hitWith(c,p,1-p)):S.q.push({k:'pick',c,p})}
@@ -194,7 +214,7 @@ const A={
     else{up('dbl',m.p,3);m.fail=1}},
   again(){Object.assign(S.q[0],{again:1,fail:0})},
   card(c){S.q=[{k:'card',p:S.turn,c}]}, who(p){S.q=[{k:'who',p:+p}]},
-  cure(){S.q=[{k:'cure',p:S.turn}]}, heal(){const p=S.q.shift().p;if(useHealer(p))S.q.push({k:'healed',p})},
+  cure(){S.q=[{k:'cure',p:S.turn}]}, heal(){const p=S.q.shift().p;if(useHealer(p))S.q.push({k:'healed',p,T:[p],shh:secret()})},
   face(p){S.q=[{k:'animal',p:+p}]}, animal(a){const p=S.q.shift().p;setAnimal(p,+a)},
   menu(){S.q=[{k:'menu'}]}, tally(){S.q=[{k:'tally'}]},
   replay(){start()}, decks(n){S.decks=+n}, five(){S.five=S.five?0:1},
